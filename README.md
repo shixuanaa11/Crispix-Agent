@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="crispix-agent-frontend/public/favicon.svg" width="72" height="72" alt="Crispix">
+
 # Crispix Agent
 
 **基于 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 二次开发的图像开源智能体。**
