@@ -1,0 +1,40 @@
+# 密钥和本地配置。模板文件（*.example）可以提交。
+.env
+.env.*
+!.env.example
+application.yml
+_tmp_planner.txt
+
+# 依赖和构建产物
+node_modules/
+.next/
+out/
+target/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+.flattened-pom.xml
+*.tsbuildinfo
+next-env.d.ts
+
+# IDE 和本地工具
+.idea/
+.vscode/
+.cursor/
+.trae/
+.agents/
+*.iml
+*.ipr
+*.iws
+
+# 系统文件和日志
+.DS_Store
+Thumbs.db
+*.log
+*.pem
+.vercel/
+coverage/

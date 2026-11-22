@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jd.genie.data.mapper.MessageSessionMapper">
+
+    <update id="addLlmTokens">
+        UPDATE message_session
+        SET input_tokens = input_tokens + #{inputDelta},
+            output_tokens = output_tokens + #{outputDelta},
+            total_tokens = total_tokens + #{totalDelta},
+            updated_at = #{updatedAt}
+        WHERE session_id = #{sessionId}
+    </update>
+
+    <update id="saveContextBreakdown">
+        UPDATE message_session
+        SET context_breakdown_json = #{breakdownJson},
+            updated_at = #{updatedAt}
+        WHERE session_id = #{sessionId}
+    </update>
+
+    <update id="markRunStarted">
+        UPDATE message_session
+        SET request_id = #{requestId},
+            run_status = #{runStatus},
+            completed_at = NULL,
+            updated_at = #{updatedAt}
+        WHERE session_id = #{sessionId}
+    </update>
+
+    <update id="markRunFinished">
+        UPDATE message_session
+        SET run_status = #{runStatus},
+            completed_at = #{completedAt},
+            updated_at = #{updatedAt}
+        WHERE session_id = #{sessionId}
+    </update>
+
+</mapper>

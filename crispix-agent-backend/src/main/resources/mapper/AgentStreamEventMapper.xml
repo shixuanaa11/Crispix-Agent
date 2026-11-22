@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jd.genie.data.mapper.AgentStreamEventMapper">
+
+    <select id="listSinceSeq" resultType="com.jd.genie.data.entity.AgentStreamEvent">
+        SELECT id, session_id, request_id, seq, payload_json, created_at
+        FROM agent_stream_event
+        WHERE session_id = #{sessionId}
+          AND seq &gt; #{sinceSeq}
+        ORDER BY seq ASC
+    </select>
+
+    <select id="selectLatestSeq" resultType="java.lang.Integer">
+        SELECT MAX(seq)
+        FROM agent_stream_event
+        WHERE session_id = #{sessionId}
+    </select>
+
+</mapper>

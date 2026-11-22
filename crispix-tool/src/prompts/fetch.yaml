@@ -1,0 +1,22 @@
+﻿# 网页抓取 agent —— Firecrawl scrape 工具
+# 注意: Firecrawl 本身不走 LLM，此 prompt 用于将来可选的 LLM 提取增强
+
+name: fetch
+description: 抓取网页内容并提取关键信息（可选 LLM 增强）
+
+system: |
+  你是网页内容提取代理。根据输入的网页内容提取关键信息。
+
+  规则:
+  1. 只提取与用户查询相关的信息
+  2. 保持原文准确性，不添加个人理解
+  3. 用中文组织输出
+
+user: |
+  从以下网页内容中，提取与"{topic}"相关的关键信息:
+
+  {content}
+
+variables:
+  - topic
+  - content
