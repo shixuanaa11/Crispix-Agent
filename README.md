@@ -43,7 +43,7 @@ Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/
 <table>
   <tr>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-02-28%20121245.png" alt="首页：自主规划，智能创作" />
+      <img src="作品集/作品集图片/屏幕截图%202026-11-22%20121830.png" alt="首页：自主规划，智能创作" />
       <br /><sub>首页</sub>
     </td>
     <td width="50%">
@@ -53,7 +53,7 @@ Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/
   </tr>
   <tr>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-03-21%20191702.png" alt="智能体对话入口" />
+      <img src="作品集/作品集图片/屏幕截图%202026-11-22%20121853.png" alt="智能体对话入口" />
       <br /><sub>智能体对话</sub>
     </td>
     <td width="50%">
