@@ -219,8 +219,21 @@ public class GenieController {
 
             } catch (Exception e) {
                 log.error("{} auto agent error", request.getRequestId(), e);
-                messageSessionRunCoordinator.markFailed(request.getSessionId());
-                agentStreamEventAppender.resetSessionSeq(request.getSessionId());
+                try {
+                    messageSessionRunCoordinator.markFailed(request.getSessionId());
+                } catch (Exception markEx) {
+                    log.warn("{} markFailed error: {}", request.getRequestId(), markEx.getMessage());
+                }
+                try {
+                    agentStreamEventAppender.resetSessionSeq(request.getSessionId());
+                } catch (Exception seqEx) {
+                    log.warn("{} resetSessionSeq error: {}", request.getRequestId(), seqEx.getMessage());
+                }
+                try {
+                    emitter.complete();
+                } catch (Exception closeEx) {
+                    log.debug("{} close emitter on error: {}", request.getRequestId(), closeEx.getMessage());
+                }
             }
         });
 

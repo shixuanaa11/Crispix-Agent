@@ -66,17 +66,19 @@ public class UrlPictureUploadTemplateImpl extends PictureUploadTemplate {
                 ThrowUtils.throwIf(!ALLOW_CONTENT_TYPES.contains(contentTypeMain),
                         ErrorCode.PARAMS_ERROR, "文件类型错误");
             }
-            // 5. 校验文件大小
+            // 5. 校验文件大小（4K 超分输出可能超过 20MB，放宽至 50MB）
             String contentLengthStr = response.header("Content-Length");
             if (StrUtil.isNotBlank(contentLengthStr)) {
                 try {
                     long contentLength = Long.parseLong(contentLengthStr);
-                    final long TWENTY_MB = 20 * 1024 * 1024L; // 限制文件大小为 20MB
-                    ThrowUtils.throwIf(contentLength > TWENTY_MB, ErrorCode.PARAMS_ERROR, "文件大小不能超过 20M");
+                    final long FIFTY_MB = 50 * 1024 * 1024L;
+                    ThrowUtils.throwIf(contentLength > FIFTY_MB, ErrorCode.PARAMS_ERROR, "文件大小不能超过 50M");
                 } catch (NumberFormatException e) {
                     throw new BesinessException(ErrorCode.PARAMS_ERROR, "文件大小格式错误");
                 }
             }
+        } catch (BesinessException e) {
+            throw e;
         } catch (Exception e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             if (cause instanceof SocketTimeoutException) {
@@ -89,10 +91,11 @@ public class UrlPictureUploadTemplateImpl extends PictureUploadTemplate {
     @Override
     protected String getOriginFilename(Object inputSource) {
         String fileUrl = (String) inputSource;
-        // 修改：使用FileUtil.getName()获取完整文件名（包含扩展名）
-        // 如果URL中没有文件名或扩展名，使用默认扩展名
-
-        return FileUtil.getName(fileUrl);
+        // 去掉 query 参数再取文件名，避免带签名的 URL 导致后缀异常
+        int qIdx = fileUrl.indexOf('?');
+        String cleanUrl = qIdx > 0 ? fileUrl.substring(0, qIdx) : fileUrl;
+        String name = FileUtil.getName(cleanUrl);
+        return StrUtil.isNotBlank(name) ? name : "image.png";
     }
 
     @Override

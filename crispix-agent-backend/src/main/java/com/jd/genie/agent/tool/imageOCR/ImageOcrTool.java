@@ -11,6 +11,7 @@ import com.jd.genie.agent.tool.BaseTool;
 import com.jd.genie.agent.tool.ToolCollection;
 import com.jd.genie.agent.util.SpringContextHolder;
 import com.jd.genie.agent.util.ToolFailures;
+import com.jd.genie.config.GenieConfig;
 import com.jd.genie.data.Service.PictureService;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -96,7 +97,9 @@ public class ImageOcrTool implements BaseTool {
     @Override
     public Object execute(Object input) {
         try {
-            LLM llm = new LLM("image_ocr_agent", "doubao-seed-1-6-vision-250815", "");
+            GenieConfig genieConfig = SpringContextHolder.getApplicationContext().getBean(GenieConfig.class);
+            String visionModel = StringUtils.defaultIfBlank(genieConfig.getReactModelName(), "doubao-seed-evolving");
+            LLM llm = new LLM("image_ocr_agent", visionModel, "");
             Map<String, Object> params = (Map<String, Object>) input;
             String prompt = (String) params.get("prompt");
 

@@ -31,32 +31,28 @@ public class Config {
         ApplicationContext applicationContext = SpringContextHolder.getApplicationContext();
         GenieConfig genieConfig = applicationContext.getBean(GenieConfig.class);
         if (Objects.nonNull(genieConfig.getEmbeddingSettingsMap())) {
-            boolean hasKey = genieConfig.getEmbeddingSettingsMap().containsKey(modelName);
-            EmbeddingSettings result = genieConfig.getEmbeddingSettingsMap().getOrDefault(modelName, getDefaultConfig());
+            EmbeddingSettings result = genieConfig.getEmbeddingSettingsMap().get(modelName);
+            boolean hasKey = result != null;
+            if (!hasKey) {
+                result = getDefaultConfig(applicationContext.getEnvironment());
+            }
             log.info("[EmbeddingConfig] modelName={} in settings={} resolvedModel={}",
                     modelName, hasKey, result.getModel());
             return normalize(result);
         }
         log.info("[EmbeddingConfig] settingsMap 为空，使用 embedding.default");
-        return getDefaultConfig();
+        return getDefaultConfig(applicationContext.getEnvironment());
     }
 
-    private static EmbeddingSettings getDefaultConfig() {
-        Resource resource = new ClassPathResource("application.yml");
-        YamlPropertiesFactoryBean yamlFactory = new YamlPropertiesFactoryBean();
-        yamlFactory.setResources(resource);
-        Properties props = yamlFactory.getObject();
-        if (props == null) {
-            props = new Properties();
-        }
+    private static EmbeddingSettings getDefaultConfig(org.springframework.core.env.Environment env) {
         return normalize(EmbeddingSettings.builder()
-                .model(props.getProperty("embedding.default.model", "doubao-embedding"))
-                .apiKey(props.getProperty("embedding.default.apikey", ""))
-                .baseUrl(props.getProperty("embedding.default.base_url",
+                .model(env.getProperty("embedding.default.model", "doubao-embedding"))
+                .apiKey(env.getProperty("embedding.default.apikey", ""))
+                .baseUrl(env.getProperty("embedding.default.base_url",
                         "https://ark.cn-beijing.volces.com/api/v3"))
-                .interfaceUrl(props.getProperty("embedding.default.interface_url", DEFAULT_INTERFACE_URL))
-                .dimension(parseInt(props.getProperty("embedding.default.dimension"), DEFAULT_DIMENSION))
-                .timeoutSeconds(parseInt(props.getProperty("embedding.default.timeout_seconds"),
+                .interfaceUrl(env.getProperty("embedding.default.interface_url", DEFAULT_INTERFACE_URL))
+                .dimension(parseInt(env.getProperty("embedding.default.dimension"), DEFAULT_DIMENSION))
+                .timeoutSeconds(parseInt(env.getProperty("embedding.default.timeout_seconds"),
                         DEFAULT_TIMEOUT_SECONDS))
                 .build());
     }

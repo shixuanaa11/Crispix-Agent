@@ -162,7 +162,12 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>  imp
             log.info("图片转换成功，外部URL: {}, fileId: {}", imageUrl, fileId);
             return fileId;
         } catch (Exception e) {
-            String detail = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            String detail;
+            if (e instanceof BesinessException be && be.getDescription() != null && !be.getDescription().isBlank()) {
+                detail = be.getDescription();
+            } else {
+                detail = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            }
             String failMessage = "图片转换失败: " + detail;
             log.error("图片转换失败，外部URL: {}，原因: {}", imageUrl, detail, e);
             throw new BesinessException(failMessage, ErrorCode.OPERATION_ERROR.getCode(), detail);
@@ -172,11 +177,47 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>  imp
     @Override
     public List<String> convertImageUrlsToFileIds(List<String> imageUrls, String userId, String uploadPathPrefix) {
         List<String> fileIds = new ArrayList<>();
-        for (String imageUrl : imageUrls) {
-            String fileId = convertImageUrlToFileId(imageUrl, userId, uploadPathPrefix);
-            fileIds.add(fileId);
+        if (imageUrls == null) {
+            return fileIds;
+        }
+        for (String rawUrl : imageUrls) {
+            for (String url : unpackImageUrls(rawUrl)) {
+                String fileId = convertImageUrlToFileId(url, userId, uploadPathPrefix);
+                fileIds.add(fileId);
+            }
         }
         return fileIds;
+    }
+
+    /**
+     * 兼容上游 Replicate 等接口有时返回单个 URL、有时返回 JSON 数组字符串（如 ["https://..."]）的情况。
+     */
+    private List<String> unpackImageUrls(String rawUrl) {
+        List<String> urls = new ArrayList<>();
+        if (rawUrl == null) {
+            return urls;
+        }
+        String trimmed = rawUrl.trim();
+        if (trimmed.isEmpty()) {
+            return urls;
+        }
+        if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+            try {
+                List<String> parsed = com.alibaba.fastjson.JSON.parseArray(trimmed, String.class);
+                if (parsed != null) {
+                    for (String item : parsed) {
+                        if (item != null && !item.trim().isEmpty()) {
+                            urls.add(item.trim());
+                        }
+                    }
+                    return urls;
+                }
+            } catch (Exception e) {
+                log.warn("尝试解析 JSON 数组图片 URL 失败，回退原始值: {}", trimmed);
+            }
+        }
+        urls.add(trimmed);
+        return urls;
     }
 
     /**

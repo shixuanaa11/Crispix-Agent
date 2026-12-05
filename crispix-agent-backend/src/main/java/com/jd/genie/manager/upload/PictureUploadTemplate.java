@@ -55,6 +55,9 @@ public abstract class PictureUploadTemplate {
         File file = null;
         try {
             String fileExtension = FileUtil.getSuffix(originFilename);
+            if (fileExtension == null || fileExtension.isBlank() || fileExtension.length() > 10) {
+                fileExtension = "png";
+            }
             // 3. 创建临时文件  
 
             file = File.createTempFile(uploadPath, "." + fileExtension);
@@ -100,6 +103,8 @@ public abstract class PictureUploadTemplate {
 
             // 5. 封装返回结果  
             return buildResult(originFilename, file, tempFilePath, imageInfo);
+        } catch (BesinessException e) {
+            throw e;
         } catch (Exception e) {  
             log.error("图片上传到对象存储失败", e);  
             throw new BesinessException(ErrorCode.SYSTEM_ERROR, "上传失败");
@@ -132,9 +137,9 @@ public abstract class PictureUploadTemplate {
        uploadPictureResult.setPicColor(imageInfo.getAve());
 
 //       设置原图地址
-        uploadPictureResult.setUrl(cosClientConfig.getHost() + "/" + compressedCiObject.getKey());
+        uploadPictureResult.setUrl(buildCosUrl(compressedCiObject.getKey()));
 //        设置缩略图地址
-        uploadPictureResult.setThumbnailUrl(cosClientConfig.getHost() + "/"+thumbnailciObject.getKey());
+        uploadPictureResult.setThumbnailUrl(buildCosUrl(thumbnailciObject.getKey()));
         return uploadPictureResult;
     }
 
@@ -150,9 +155,9 @@ public abstract class PictureUploadTemplate {
         uploadPictureResult.setPicFormat(imageInfo.getFormat());
         uploadPictureResult.setPicColor(imageInfo.getAve());
         uploadPictureResult.setPicSize(FileUtil.size(file));
-        uploadPictureResult.setUrl(cosClientConfig.getHost() + "/" + uploadPath);
+        uploadPictureResult.setUrl(buildCosUrl(uploadPath));
         //        设置缩略图地址
-        uploadPictureResult.setThumbnailUrl(cosClientConfig.getHost() + "/"+thumbnailciObject.getKey());
+        uploadPictureResult.setThumbnailUrl(buildCosUrl(thumbnailciObject.getKey()));
         return uploadPictureResult;
     }
 
@@ -192,9 +197,27 @@ public abstract class PictureUploadTemplate {
         uploadPictureResult.setPicFormat(imageInfo.getFormat());  
         uploadPictureResult.setPicSize(FileUtil.size(file));
         uploadPictureResult.setPicColor(imageInfo.getAve());
-        uploadPictureResult.setUrl(cosClientConfig.getHost() + "/" + uploadPath);
-        uploadPictureResult.setThumbnailUrl(cosClientConfig.getHost() + "/" + uploadPath);
+        uploadPictureResult.setUrl(buildCosUrl(uploadPath));
+        uploadPictureResult.setThumbnailUrl(buildCosUrl(uploadPath));
         return uploadPictureResult;  
+    }
+
+    /**
+     * 规范拼接 COS 访问 URL，避免出现双斜杠（如 https://cos.crispix.fun//...）导致上游或 CDN 连接异常。
+     */
+    protected String buildCosUrl(String pathOrKey) {
+        String host = cosClientConfig.getHost();
+        if (host == null) {
+            host = "";
+        }
+        while (host.endsWith("/")) {
+            host = host.substring(0, host.length() - 1);
+        }
+        String normalizedPath = pathOrKey == null ? "" : pathOrKey;
+        while (normalizedPath.startsWith("/")) {
+            normalizedPath = normalizedPath.substring(1);
+        }
+        return host + "/" + normalizedPath;
     }  
   
     /**  

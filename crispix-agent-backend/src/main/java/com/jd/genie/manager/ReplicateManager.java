@@ -108,6 +108,7 @@ public class ReplicateManager {
             }
             
             String responseBody = response.body() != null ? response.body().string() : "";
+            responseBody = awaitPredictionIfNeeded(responseBody, "图像超分增强");
             RecraftCrispUpscaleResponse result = JSON.parseObject(responseBody, RecraftCrispUpscaleResponse.class);
             if (result == null || StrUtil.isNotBlank(result.getCode()) || StrUtil.isNotBlank(result.getError())
                     || "failed".equalsIgnoreCase(result.getStatus())) {
@@ -149,6 +150,7 @@ public class ReplicateManager {
             }
             
             String responseBody = response.body() != null ? response.body().string() : "";
+            responseBody = awaitPredictionIfNeeded(responseBody, "图像分层");
             QwenLayeredResponse result = JSON.parseObject(responseBody, QwenLayeredResponse.class);
             if (result == null || StrUtil.isNotBlank(result.getCode()) || StrUtil.isNotBlank(result.getError())
                     || "failed".equalsIgnoreCase(result.getStatus())) {
@@ -188,6 +190,7 @@ public class ReplicateManager {
                 }
 
                 String responseBody = response.body() != null ? response.body().string() : "";
+                responseBody = awaitPredictionIfNeeded(responseBody, "即梦4.5图像编辑");
                 SeedDreamResponse result = JSON.parseObject(responseBody, SeedDreamResponse.class);
                 if (result == null || StrUtil.isNotBlank(result.getCode()) || StrUtil.isNotBlank(result.getError())
                         || "failed".equalsIgnoreCase(result.getStatus())) {
@@ -227,6 +230,7 @@ public class ReplicateManager {
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
+            responseBody = awaitPredictionIfNeeded(responseBody, "即梦5.0图像编辑");
             SeedDreamResponse result = JSON.parseObject(responseBody, SeedDreamResponse.class);
             if (result == null || StrUtil.isNotBlank(result.getCode()) || StrUtil.isNotBlank(result.getError())
                     || "failed".equalsIgnoreCase(result.getStatus())) {
@@ -266,6 +270,7 @@ public class ReplicateManager {
                }
 
                String responseBody = response.body() != null ? response.body().string() : "";
+               responseBody = awaitPredictionIfNeeded(responseBody, "nanobanana Pro图像编辑");
                NanoBananaProResponse result = JSON.parseObject(responseBody, NanoBananaProResponse.class);
                if (result == null || StrUtil.isNotBlank(result.getCode()) || StrUtil.isNotBlank(result.getError())
                        || "failed".equalsIgnoreCase(result.getStatus())) {
@@ -304,6 +309,7 @@ public class ReplicateManager {
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
+            responseBody = awaitPredictionIfNeeded(responseBody, "nanobanana2 图像编辑");
             NanoBananaProResponse result = JSON.parseObject(responseBody, NanoBananaProResponse.class);
             if (result == null || StrUtil.isNotBlank(result.getCode()) || StrUtil.isNotBlank(result.getError())
                     || "failed".equalsIgnoreCase(result.getStatus())) {
@@ -318,6 +324,73 @@ public class ReplicateManager {
         }
     }
 
+    /**
+     * Replicate Prefer: wait 最多等待 60s；若模型冷启动或大图耗时更长，接口会返回 starting/processing 状态。
+     * 此方法负责轮询 prediction 状态直至终态（succeeded/failed/canceled）或超时，避免直接返回空 output。
+     */
+    private String awaitPredictionIfNeeded(String initialBody, String actionName) throws IOException {
+        if (StrUtil.isBlank(initialBody)) {
+            return initialBody;
+        }
+        JSONObject obj = JSON.parseObject(initialBody);
+        if (obj == null) {
+            return initialBody;
+        }
+        String status = obj.getString("status");
+        if (!"starting".equalsIgnoreCase(status) && !"processing".equalsIgnoreCase(status)) {
+            return initialBody;
+        }
 
+        String pollUrl = null;
+        JSONObject urls = obj.getJSONObject("urls");
+        if (urls != null) {
+            pollUrl = urls.getString("get");
+        }
+        if (StrUtil.isBlank(pollUrl) && StrUtil.isNotBlank(obj.getString("id"))) {
+            pollUrl = REPLICATE_API_BASE_URL + "/predictions/" + obj.getString("id");
+        }
+        if (StrUtil.isBlank(pollUrl)) {
+            log.warn("{} 返回未完成状态 {} 但缺少轮询地址", actionName, status);
+            return initialBody;
+        }
+
+        log.info("{} 进入 Replicate 异步轮询: status={}, pollUrl={}", actionName, status, pollUrl);
+        final int maxPolls = 60; // 60 * 3s = 180s
+        String currentBody = initialBody;
+        for (int i = 0; i < maxPolls; i++) {
+            try {
+                Thread.sleep(3000L);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new BesinessException(ErrorCode.OPERATION_ERROR, actionName + "被中断");
+            }
+            Request pollReq = new Request.Builder()
+                    .url(pollUrl)
+                    .get()
+                    .header("Authorization", "Bearer " + REPLICATE_API_TOKEN)
+                    .build();
+            try (Response pollResp = httpClient.newCall(pollReq).execute()) {
+                if (!pollResp.isSuccessful()) {
+                    String errBody = pollResp.body() != null ? pollResp.body().string() : "";
+                    log.error("{} 轮询异常，状态码: {}, 响应: {}", actionName, pollResp.code(), errBody);
+                    throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(pollResp.code(), errBody));
+                }
+                currentBody = pollResp.body() != null ? pollResp.body().string() : "";
+                JSONObject pollObj = JSON.parseObject(currentBody);
+                if (pollObj == null) {
+                    continue;
+                }
+                status = pollObj.getString("status");
+                if ("succeeded".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status) || "canceled".equalsIgnoreCase(status)) {
+                    log.info("{} Replicate 轮询结束: status={}, polls={}", actionName, status, i + 1);
+                    if ("canceled".equalsIgnoreCase(status)) {
+                        throw new BesinessException(ErrorCode.OPERATION_ERROR, actionName + "任务已取消");
+                    }
+                    return currentBody;
+                }
+            }
+        }
+        throw new BesinessException(ErrorCode.OPERATION_ERROR, actionName + "处理超时，请稍后重试");
+    }
 
 }

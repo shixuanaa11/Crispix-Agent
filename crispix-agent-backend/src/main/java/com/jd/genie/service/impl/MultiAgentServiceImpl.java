@@ -92,7 +92,7 @@ public class MultiAgentServiceImpl implements IMultiAgentService {
             @Override
             public void onFailure(Call call, IOException e) {
                 log.error("onFailure {}", e.getMessage(), e);
-                markRunFailed(autoReq);
+                failAndCloseSse(autoReq, sseEmitter, "智能体服务连接失败: " + e.getMessage());
             }
 
             @Override
@@ -102,12 +102,16 @@ public class MultiAgentServiceImpl implements IMultiAgentService {
                 ResponseBody responseBody = response.body();
                 if (responseBody == null) {
                     log.error("{} auto agent empty response body", autoReq.getRequestId());
+                    failAndCloseSse(autoReq, sseEmitter, "智能体返回空响应");
                     return;
                 }
 
+                boolean finished = false;
                 try {
                     if (!response.isSuccessful()) {
-                        log.error("{}, response body is failed: {}", autoReq.getRequestId(), responseBody.string());
+                        String errBody = responseBody.string();
+                        log.error("{}, response body is failed: {}", autoReq.getRequestId(), errBody);
+                        failAndCloseSse(autoReq, sseEmitter, "智能体调用失败 (HTTP " + response.code() + ")");
                         return;
                     }
 
@@ -141,17 +145,40 @@ public class MultiAgentServiceImpl implements IMultiAgentService {
                         GptProcessResult result = handler.handle(autoReq, agentResponse,agentRespList, eventResult);
                         sseEmitter.send(result);
                         if (result.isFinished()) {
+                            finished = true;
                             // 记录任务执行时间
                             log.info("{} task total cost time:{}ms", autoReq.getRequestId(), System.currentTimeMillis() - startTime);
                             sseEmitter.complete();
                         }
                     }
-                }catch (Exception e) {
-                    log.error("", e);
-                    markRunFailed(autoReq);
+                    if (!finished) {
+                        log.warn("{} auto agent stream ended without finished event", autoReq.getRequestId());
+                        failAndCloseSse(autoReq, sseEmitter, "智能体执行异常中断，请重试");
+                    }
+                } catch (Exception e) {
+                    log.error("{} handleMultiAgentRequest error", autoReq.getRequestId(), e);
+                    failAndCloseSse(autoReq, sseEmitter, "智能体执行异常: " + e.getMessage());
                 }
             }
         });
+    }
+
+    private void failAndCloseSse(AgentRequest autoReq, SseEmitter sseEmitter, String errMsg) {
+        try {
+            markRunFailed(autoReq);
+        } catch (Exception ex) {
+            log.warn("markRunFailed error: {}", ex.getMessage());
+        }
+        try {
+            sseEmitter.send(buildDefaultAutobotsResult(autoReq, errMsg));
+        } catch (Exception ex) {
+            log.debug("send error event to sseEmitter failed: {}", ex.getMessage());
+        }
+        try {
+            sseEmitter.complete();
+        } catch (Exception ex) {
+            log.debug("complete sseEmitter failed: {}", ex.getMessage());
+        }
     }
 
     private void markRunFailed(AgentRequest autoReq) {

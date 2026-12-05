@@ -285,7 +285,7 @@ autobots:
         # 检索层后端：sqlite（本地 FTS，默认/降级）| vikingdb（火山裸向量库）| pgvector（★主方案，自托管单库免双写），
 # 由 VectorStoreDispatcher / MemoryRecordStoreDispatcher 分配器按 provider 一键选路切换
         vector:
-          provider: pgvector                     # pgvector（★主方案）| sqlite（无 PG 降级）| vikingdb
+          provider: sqlite                       # sqlite（本地免依赖默认）| pgvector（须先启动 PG:5433）| vikingdb
           sparse:
             enabled: true                       # 混合检索：dense embedding + sparse BM25
             backend: custom                     # custom=内置中文分词 BM25
