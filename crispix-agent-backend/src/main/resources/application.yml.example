@@ -68,11 +68,13 @@ logging:
   level:
     root: INFO
 
-# 开源/Demo 免登录开关（设为 false 时跳过短信登录与会员校验，适合本地快速体验；生产环境请设为 true）
+# 统一鉴权与版本模式：
+#   opensource：开源版（免登录、免会员校验，适合开源本地启动与公开体验）
+#   commercial：商业版（启用完整手机号/短信登录、JWT 与会员校验）
 crispix:
   auth:
-    enabled: false
-    demo-user-id: demo-user
+    mode: opensource
+    opensource-user-id: demo-user
 
 # JWT配置
 jwt:

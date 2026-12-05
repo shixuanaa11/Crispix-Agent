@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { showMessage } from './utils';
-import { getAccessToken, getRefreshToken, setTokens, clearTokens } from './token';
+import { getRefreshToken, setTokens, clearTokens } from './token';
+import { IS_AUTH_ENABLED, getAuthHeaders } from '@/config/auth';
 
 // 优先读取环境变量，本地开发默认 http://localhost:8080
 const API_BASE_URL =
@@ -20,10 +21,10 @@ let failedQueue = [];
 // 请求拦截器
 request.interceptors.request.use(
   (config) => {
-    // 从localStorage获取Token并添加到请求头
-    const token = getAccessToken();
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    // 统一按版本模式注入认证头（商业版附带 Bearer Token，开源版免鉴权）
+    const authHeaders = getAuthHeaders();
+    if (authHeaders.Authorization) {
+      config.headers.Authorization = authHeaders.Authorization;
     }
     return config;
   },
@@ -68,8 +69,12 @@ request.interceptors.response.use(
     const originalRequest = error.config;
     const message = showMessage();
 
-    // 401错误且未重试过
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // 401错误且未重试过（仅商业版执行 Token 刷新与登录过期弹窗）
+    if (
+      IS_AUTH_ENABLED &&
+      error.response?.status === 401 &&
+      !originalRequest._retry
+    ) {
       if (isRefreshing) {
         // 正在刷新，加入等待队列
         return new Promise((resolve, reject) => {

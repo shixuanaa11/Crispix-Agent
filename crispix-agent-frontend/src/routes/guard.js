@@ -4,6 +4,7 @@
  */
 
 import { isProtectedRoute } from './config';
+import { IS_AUTH_ENABLED } from '@/config/auth';
 
 /**
  * 检查当前路由是否需要权限保护
@@ -13,6 +14,9 @@ import { isProtectedRoute } from './config';
  * @returns {boolean} - 是否需要显示403页面
  */
 export const shouldRedirectTo403 = (pathname, isAuthenticated, isLoading) => {
+  if (!IS_AUTH_ENABLED) {
+    return false;
+  }
   // 只对受保护的路由进行权限检查
   return !isLoading && !isAuthenticated && isProtectedRoute(pathname);
 };

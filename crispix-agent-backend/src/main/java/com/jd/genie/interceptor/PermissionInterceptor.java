@@ -3,6 +3,7 @@ package com.jd.genie.interceptor;
 import com.jd.genie.annotation.RequireAdmin;
 import com.jd.genie.annotation.RequireMember;
 import com.jd.genie.common.ErrorCode;
+import com.jd.genie.config.AuthProperties;
 import com.jd.genie.exception.BesinessException;
 import com.jd.genie.service.MemberService;
 import com.jd.genie.service.PermissionService;
@@ -10,7 +11,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -25,8 +25,8 @@ public class PermissionInterceptor implements HandlerInterceptor {
     @Autowired
     private MemberService memberService;
 
-    @Value("${crispix.auth.enabled:true}")
-    private boolean authEnabled;
+    @Autowired
+    private AuthProperties authProperties;
     
     @Override
     public boolean preHandle(HttpServletRequest request, 
@@ -59,11 +59,11 @@ public class PermissionInterceptor implements HandlerInterceptor {
             }
         }
         
-        // 检查会员权限注解（免登录 Demo 模式下自动放行，方便开源与公开体验）
+        // 检查会员权限注解（仅商业版生效；开源版自动放行）
         RequireMember requireMember = handlerMethod.getMethod()
                 .getAnnotation(RequireMember.class);
         
-        if (requireMember != null && authEnabled) {
+        if (requireMember != null && authProperties.isAuthRequired()) {
             if (userId == null) {
                 throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
             }

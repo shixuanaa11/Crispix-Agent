@@ -1,13 +1,13 @@
 package com.jd.genie.interceptor;
 
 import com.jd.genie.common.ErrorCode;
+import com.jd.genie.config.AuthProperties;
 import com.jd.genie.exception.BesinessException;
 import com.jd.genie.util.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -18,17 +18,8 @@ public class AuthInterceptor implements HandlerInterceptor {
     @Autowired
     private JwtUtil jwtUtil;
 
-    /**
-     * 是否开启登录鉴权；开源本地体验或 Demo 模式可在 application.yml 中设为 false
-     */
-    @Value("${crispix.auth.enabled:true}")
-    private boolean authEnabled;
-
-    /**
-     * 免登录 Demo 模式下注入的默认用户 ID
-     */
-    @Value("${crispix.auth.demo-user-id:demo-user}")
-    private String demoUserId;
+    @Autowired
+    private AuthProperties authProperties;
     
     @Override
     public boolean preHandle(HttpServletRequest request, 
@@ -51,8 +42,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        // 免登录 Demo 模式：有合法 Token 则沿用，否则注入默认用户直接放行
-        if (!authEnabled) {
+        // 开源版统一规则：免登录放行并注入默认用户（若有合法 Token 则沿用）
+        if (authProperties.isOpensource()) {
             String token = request.getHeader("Authorization");
             if (token != null && token.startsWith("Bearer ")) {
                 String rawToken = token.substring(7);
@@ -61,7 +52,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                     return true;
                 }
             }
-            request.setAttribute("userId", demoUserId);
+            request.setAttribute("userId", authProperties.getOpensourceUserId());
             return true;
         }
         

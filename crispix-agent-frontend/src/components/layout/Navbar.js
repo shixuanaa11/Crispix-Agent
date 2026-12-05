@@ -35,6 +35,7 @@ import AccountManagementModal from "@/components/layout/modal/AccountManagementM
 import AdminManagementModal from "@/components/layout/modal/AdminManagementModal";
 import ToolUsageModal from "@/components/layout/modal/ToolUsageModal";
 import ContactUsModal from "@/components/layout/modal/ContactUsModal";
+import { IS_AUTH_ENABLED } from "@/config/auth";
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -59,8 +60,12 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // 监听Token过期事件和显示登录弹窗事件
+  // 监听Token过期事件和显示登录弹窗事件（仅商业版启用）
   useEffect(() => {
+    if (!IS_AUTH_ENABLED) {
+      return;
+    }
+
     const handleAuthExpired = () => {
       setLoginModalOpen(true);
     };
@@ -280,49 +285,57 @@ const Navbar = () => {
                           ),
                           disabled: true,
                         },
-                        {
-                          type: "divider",
-                        },
-                        {
-                          key: "invite-code",
-                          label: "填写邀请码",
-                          icon: <GiftOutlined />,
-                          onClick: handleOpenInviteCodeModal,
-                        },
-                        {
-                          type: "divider",
-                        },
-                        {
-                          key: "account-management",
-                          label: "账号管理",
-                          icon: <SettingOutlined />,
-                          onClick: handleAccountManagement,
-                        },
-                        ...(user?.role === 1
+                        ...(IS_AUTH_ENABLED
                           ? [
                               {
-                                key: "admin-management",
-                                label: "管理",
-                                icon: <DashboardOutlined />,
-                                onClick: handleOpenAdminManagement,
+                                type: "divider",
                               },
+                              {
+                                key: "invite-code",
+                                label: "填写邀请码",
+                                icon: <GiftOutlined />,
+                                onClick: handleOpenInviteCodeModal,
+                              },
+                              {
+                                type: "divider",
+                              },
+                              {
+                                key: "account-management",
+                                label: "账号管理",
+                                icon: <SettingOutlined />,
+                                onClick: handleAccountManagement,
+                              },
+                              ...(user?.role === 1
+                                ? [
+                                    {
+                                      key: "admin-management",
+                                      label: "管理",
+                                      icon: <DashboardOutlined />,
+                                      onClick: handleOpenAdminManagement,
+                                    },
+                                  ]
+                                : []),
                             ]
-                          : []),
+                          : [{ type: "divider" }]),
                         {
                           key: "contact-us",
                           label: "联系我们",
                           icon: <CustomerServiceOutlined />,
                           onClick: handleContactUs,
                         },
-                        {
-                          type: "divider",
-                        },
-                        {
-                          key: "logout",
-                          label: "登出",
-                          icon: <LogoutOutlined />,
-                          onClick: handleLogout,
-                        },
+                        ...(IS_AUTH_ENABLED
+                          ? [
+                              {
+                                type: "divider",
+                              },
+                              {
+                                key: "logout",
+                                label: "登出",
+                                icon: <LogoutOutlined />,
+                                onClick: handleLogout,
+                              },
+                            ]
+                          : []),
                       ],
                     }}
                     placement="bottomRight"

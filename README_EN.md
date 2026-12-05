@@ -28,7 +28,7 @@
 - **Two-Stage Context Window Management**: Dual-layer token accounting with **Observation Masking** (folding older tool outputs) and **75% threshold automatic context compression** to keep long visual sessions stable.
 - **Redis L1 + MySQL L2 Cross-Session Memory**: Extracts and persists user preferences with three-tier injection (`full / partial / forced`) for low-latency personalized workflows.
 - **Runtime Pluggable Skill System**: Two-layer architecture (`skills/general` + `skills/selectable`) with built-in domain skills including `baoyu-xhs-images` (social content carousels), `brand-visual-keeper` (brand consistency), and `competitor-snapshot` (competitor visual breakdown).
-- **Zero-Login Demo Mode**: Includes a full production-ready phone/SMS + Access/Refresh JWT auth system, plus a one-flag Demo Mode (`crispix.auth.enabled=false` & `NEXT_PUBLIC_DEMO_MODE=true`) so developers can run locally without setting up SMS providers.
+- **Unified Open-Source / Commercial Auth Switch**: Retains the full commercial phone/SMS + Access/Refresh JWT + membership system, while allowing a one-flag switch to open-source zero-login mode via `crispix.auth.mode=opensource` (backend) and `NEXT_PUBLIC_AUTH_MODE=opensource` (frontend) without deleting any auth code.
 
 ## Architecture
 
@@ -77,7 +77,7 @@ Create a MySQL database named `crispix_agent` and run `crispix-agent-backend/sql
 cd crispix-agent-backend
 cp src/main/resources/application.yml.example src/main/resources/application.yml
 # Fill in your MySQL, Redis, and LLM API keys
-# Note: crispix.auth.enabled is set to false by default in the example template for zero-login local demos
+# Note: crispix.auth.mode is set to opensource by default in the example template for zero-login local demos (set to commercial for production auth)
 mvn clean package -DskipTests
 java -jar target/crispix-agent-backend-0.0.1-SNAPSHOT.jar
 ```
@@ -89,7 +89,7 @@ cp .env.example .env.local
 npm install
 npm run dev
 ```
-Open http://localhost:3000 — with `NEXT_PUBLIC_DEMO_MODE=true`, you can jump straight into `/zh/agent` and `/zh/tool/*` without logging in.
+Open http://localhost:3000 — with `NEXT_PUBLIC_AUTH_MODE=opensource`, you can jump straight into `/zh/agent` and `/zh/tool/*` without logging in.
 
 ### 4. Tool Gateway (Optional)
 ```bash

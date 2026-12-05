@@ -4,9 +4,8 @@ import { useSelector } from 'react-redux';
 import { Spin, Result, Button } from 'antd';
 import { shouldRedirectTo403, isProtectedRoute } from '@/routes';
 import { getAccessToken, getRefreshToken } from '@/utils/token';
+import { IS_AUTH_ENABLED } from '@/config/auth';
 import { useEffect, useState } from 'react';
-
-const IS_DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
 /**
  * 路由保护组件（客户端权限检查）
@@ -33,8 +32,8 @@ const AuthGuard = ({ children }) => {
     setHasToken(hasTokenValue);
   }, []);
 
-  // 开源/Demo 模式直接放行所有受保护路由
-  if (IS_DEMO_MODE) {
+  // 开源版统一放行所有受保护路由
+  if (!IS_AUTH_ENABLED) {
     return <>{children}</>;
   }
 

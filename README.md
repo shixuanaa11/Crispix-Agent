@@ -30,7 +30,7 @@ Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/
 - **两级上下文窗口管理**：内置双层 Token 计量，支持 **Observation Masking（旧工具结果折叠）** 与 **75% 阈值自动摘要压缩**，避免长对话爆窗。
 - **Redis L1 + MySQL L2 跨会话记忆**：支持用户偏好提取与三档（`full / partial / forced`）记忆注入，兼顾检索延迟与持久化。
 - **运行时可插拔 Skill 体系**：支持 `skills/general`（默认启用）与 `skills/selectable`（按需覆盖）两层结构，已内置 `baoyu-xhs-images`（小红书图文）、`brand-visual-keeper`（品牌视觉一致性）、`competitor-snapshot`（竞品视觉拆解）等业务 Skill。
-- **开箱即用的免登录 Demo 模式**：保留完整手机号/短信 + 双 Token 鉴权体系，同时支持通过 `crispix.auth.enabled=false` 与 `NEXT_PUBLIC_DEMO_MODE=true` 一键免登录体验，无需配置短信服务即可本地跑通。
+- **开源版 / 商业版统一鉴权切换**：完整保留商业版手机号/短信登录、JWT 双 Token 刷新、路由守卫与会员体系，同时通过后端 `crispix.auth.mode=opensource` 与前端 `NEXT_PUBLIC_AUTH_MODE=opensource` 一键切换为开源免登录模式，无需删改业务代码。
 
 ## 界面预览
 
@@ -151,7 +151,7 @@ cd crispix-agent-backend
 cp src/main/resources/application.yml.example src/main/resources/application.yml
 ```
 
-> 默认模板中 `crispix.auth.enabled: false`，本地可直接**免短信、免登录**体验所有对话与工具功能（如需在生产环境启用完整手机号登录与会员校验，请改为 `true`）。
+> 默认模板中 `crispix.auth.mode: opensource`，本地可直接**免短信、免登录**体验所有对话与工具功能（商业版部署请改为 `commercial`）。
 
 ```bash
 mvn clean package -DskipTests
@@ -171,7 +171,7 @@ npm run dev
 
 `.env.example` 已默认配置：
 - `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080`
-- `NEXT_PUBLIC_DEMO_MODE=true`（免登录直接进入体验）
+- `NEXT_PUBLIC_AUTH_MODE=opensource`（开源版免登录模式；商业版请设为 `commercial`）
 
 打开 http://localhost:3000 即可使用。
 

@@ -1,5 +1,5 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import { getAccessToken } from './token';
+import { getAuthHeaders } from '@/config/auth';
 
 // 优先读取环境变量，本地开发默认 http://localhost:8080
 const API_BASE_URL =
@@ -22,15 +22,13 @@ const querySSE = (config) => {
   const controller = new AbortController();
   const signal = externalSignal ?? controller.signal;
 
-  // 动态构建请求头，包含认证信息
-  const token = getAccessToken();
+  // 统一按版本模式构建认证请求头（商业版附带 Bearer Token，开源版免鉴权）
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-cache',
     'Connection': 'keep-alive',
     'Accept': 'text/event-stream',
-    // 如果存在 token，添加 Authorization 头
-    ...(token && { 'Authorization': `Bearer ${token}` }),
+    ...getAuthHeaders(),
   };
 
   fetchEventSource(DEFAULT_SSE_URL, {

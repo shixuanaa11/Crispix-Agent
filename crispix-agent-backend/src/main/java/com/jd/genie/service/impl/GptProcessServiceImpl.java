@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.jd.genie.agent.stream.AgentStreamEventAppender;
 import com.jd.genie.agent.stream.MessageSessionRunCoordinator;
 import com.jd.genie.common.ErrorCode;
+import com.jd.genie.config.AuthProperties;
 import com.jd.genie.data.Service.ConversationService;
 import com.jd.genie.data.Service.MessageSessionService;
 import com.jd.genie.data.Service.PictureService;
@@ -57,6 +58,9 @@ public class GptProcessServiceImpl implements IGptProcessService {
     
     @Autowired
     private ConversationService conversationService;
+
+    @Autowired
+    private AuthProperties authProperties;
     
     @Autowired
     private PictureService pictureService;
@@ -135,9 +139,12 @@ public class GptProcessServiceImpl implements IGptProcessService {
         // 从请求中获取登录用户的userId（由AuthInterceptor设置）
         String userId = (String) request.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            // 如果获取不到userId，使用默认值（兼容未登录场景）
-            log.warn("无法获取登录用户ID");
-            throw new BesinessException(ErrorCode.NO_LOGIN,"获取不到登录用户");
+            if (authProperties.isOpensource()) {
+                userId = authProperties.getOpensourceUserId();
+            } else {
+                log.warn("无法获取登录用户ID");
+                throw new BesinessException(ErrorCode.NO_LOGIN, "获取不到登录用户");
+            }
         }
         req.setUser(userId);
         req.setDeepThink(req.getDeepThink() == null ? 0 : req.getDeepThink());
