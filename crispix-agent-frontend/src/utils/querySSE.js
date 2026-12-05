@@ -1,13 +1,10 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { getAccessToken } from './token';
 
-// const customHost = process.env.SERVICE_BASE_URL || '';
-// 创建 Axios 实例
-// 区分开发和生产环境
-
-const DEV_BASE_URL = 'http://localhost:8080';
-const PROD_BASE_URL = "https://api.crispix.fun";
-const DEFAULT_SSE_URL = `${DEV_BASE_URL}/web/api/v1/gpt/queryAgentStreamIncr`;
+// 优先读取环境变量，本地开发默认 http://localhost:8080
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
+const DEFAULT_SSE_URL = `${API_BASE_URL}/web/api/v1/gpt/queryAgentStreamIncr`;
 
 /**
  * 创建服务器发送事件（SSE）连接

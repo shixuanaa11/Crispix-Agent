@@ -68,6 +68,12 @@ logging:
   level:
     root: INFO
 
+# 开源/Demo 免登录开关（设为 false 时跳过短信登录与会员校验，适合本地快速体验；生产环境请设为 true）
+crispix:
+  auth:
+    enabled: false
+    demo-user-id: demo-user
+
 # JWT配置
 jwt:
   secret: replace-with-a-long-random-string

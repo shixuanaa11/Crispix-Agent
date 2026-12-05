@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -23,6 +24,9 @@ public class PermissionInterceptor implements HandlerInterceptor {
     
     @Autowired
     private MemberService memberService;
+
+    @Value("${crispix.auth.enabled:true}")
+    private boolean authEnabled;
     
     @Override
     public boolean preHandle(HttpServletRequest request, 
@@ -55,11 +59,11 @@ public class PermissionInterceptor implements HandlerInterceptor {
             }
         }
         
-        // 检查会员权限注解
+        // 检查会员权限注解（免登录 Demo 模式下自动放行，方便开源与公开体验）
         RequireMember requireMember = handlerMethod.getMethod()
                 .getAnnotation(RequireMember.class);
         
-        if (requireMember != null) {
+        if (requireMember != null && authEnabled) {
             if (userId == null) {
                 throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
             }

@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -16,6 +17,18 @@ public class AuthInterceptor implements HandlerInterceptor {
     
     @Autowired
     private JwtUtil jwtUtil;
+
+    /**
+     * 是否开启登录鉴权；开源本地体验或 Demo 模式可在 application.yml 中设为 false
+     */
+    @Value("${crispix.auth.enabled:true}")
+    private boolean authEnabled;
+
+    /**
+     * 免登录 Demo 模式下注入的默认用户 ID
+     */
+    @Value("${crispix.auth.demo-user-id:demo-user}")
+    private String demoUserId;
     
     @Override
     public boolean preHandle(HttpServletRequest request, 
@@ -35,6 +48,20 @@ public class AuthInterceptor implements HandlerInterceptor {
             path.startsWith("/favicon.ico") ||
             path.startsWith("/webjars/") ||
             path.startsWith("/swagger-resources")){
+            return true;
+        }
+
+        // 免登录 Demo 模式：有合法 Token 则沿用，否则注入默认用户直接放行
+        if (!authEnabled) {
+            String token = request.getHeader("Authorization");
+            if (token != null && token.startsWith("Bearer ")) {
+                String rawToken = token.substring(7);
+                if (jwtUtil.validateToken(rawToken)) {
+                    request.setAttribute("userId", jwtUtil.getUserId(rawToken));
+                    return true;
+                }
+            }
+            request.setAttribute("userId", demoUserId);
             return true;
         }
         

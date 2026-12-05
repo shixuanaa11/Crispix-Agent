@@ -2,13 +2,13 @@ import axios from 'axios';
 import { showMessage } from './utils';
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from './token';
 
-// 开发环境和生产环境url
-const DEV_BASE_URL = 'http://localhost:8080';
-const PROD_BASE_URL = "https://api.crispix.fun";
+// 优先读取环境变量，本地开发默认 http://localhost:8080
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
 
 // 创建axios实例
 const request = axios.create({
-  baseURL: DEV_BASE_URL,
+  baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {'Content-Type': 'application/json',},
 });
@@ -92,7 +92,7 @@ request.interceptors.response.use(
 
         // 使用临时axios实例调用刷新接口，避免循环
         const refreshResponse = await axios.post(
-          `${DEV_BASE_URL}/auth/token/refresh`,
+          `${API_BASE_URL}/auth/token/refresh`,
           { refreshToken: refreshTokenValue },
           {
             headers: { 'Content-Type': 'application/json' },

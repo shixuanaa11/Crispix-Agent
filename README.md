@@ -4,7 +4,9 @@
 
 # Crispix Agent
 
-**基于 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 二次开发的图像开源智能体。**
+**面向图像创作与电商视觉的多智能体全栈开源项目（基于 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 二次开发）**
+
+简体中文 | [English](README_EN.md)
 
 [![Java](https://img.shields.io/badge/Java-17-orange)](https://www.oracle.com/java/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.2-6DB33F)](https://spring.io/projects/spring-boot)
@@ -17,28 +19,20 @@
 
 ---
 
-Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 二次开发，面向图像创作。在原有多智能体调度之上，补上图像生成与编辑、独立工具页，以及搜索和沙箱网关。
+> [!NOTE]
+> **项目状态说明（v1.0 维护态）**：本项目立项于早期 Agent 生态阶段，前后端流式交互采用自研 SSE 事件协议与 Ant Design X 实现。目前项目作为完整的**多智能体工程参考与开源演示版**开放，已内置**一键免登录 Demo 模式**，方便本地零门槛运行体验；后续新项目将采用 Vercel AI SDK / A2UI 等新一代标准化前后端 Agent 交互协议。
 
-「说一句话完成图像任务」和「打开一个工具页直接出图」是两条独立链路。
+Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 深度二次开发，面向图像创作、小红书图文与电商视觉工作流。在多智能体调度之上，补齐了上下文压缩、跨会话记忆、动态 Skill 体系、13 个独立图像工具页以及搜索与沙箱网关。
 
-- **智能体**：自然语言对话。ReAct 处理单步任务，Plan-Solve 拆解多步任务，通过 SSE 流式返回思考、工具状态和结果。
-- **图像工具**：13 个独立工具页。上传图片、填写参数、提交任务、轮询结果。这些工具不由智能体调度。
-- **工具网关**：`crispix-tool` 为后端提供搜索、网页抓取和沙箱执行。
+## 核心工程亮点
 
-## 目录
+- **双模式多智能体调度**：支持 **ReAct**（单步快速响应）与 **Plan-Solve**（≤5 步自动任务拆解与并发执行）双模式切换，全链路 SSE 实时流式推送思考与工具状态。
+- **两级上下文窗口管理**：内置双层 Token 计量，支持 **Observation Masking（旧工具结果折叠）** 与 **75% 阈值自动摘要压缩**，避免长对话爆窗。
+- **Redis L1 + MySQL L2 跨会话记忆**：支持用户偏好提取与三档（`full / partial / forced`）记忆注入，兼顾检索延迟与持久化。
+- **运行时可插拔 Skill 体系**：支持 `skills/general`（默认启用）与 `skills/selectable`（按需覆盖）两层结构，已内置 `baoyu-xhs-images`（小红书图文）、`brand-visual-keeper`（品牌视觉一致性）、`competitor-snapshot`（竞品视觉拆解）等业务 Skill。
+- **开箱即用的免登录 Demo 模式**：保留完整手机号/短信 + 双 Token 鉴权体系，同时支持通过 `crispix.auth.enabled=false` 与 `NEXT_PUBLIC_DEMO_MODE=true` 一键免登录体验，无需配置短信服务即可本地跑通。
 
-- [界面](#界面)
-- [功能](#功能)
-- [架构](#架构)
-- [仓库结构](#仓库结构)
-- [环境要求](#环境要求)
-- [快速开始](#快速开始)
-- [配置](#配置)
-- [文档](#文档)
-- [参与贡献](#参与贡献)
-- [许可证](#许可证)
-
-## 界面
+## 界面预览
 
 截图来自 [作品集/作品集图片](作品集/作品集图片)。
 
@@ -85,47 +79,41 @@ Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/
   </tr>
 </table>
 
-## 功能
+## 功能概览
 
-### 智能体
+项目采用「对话式智能体」与「表单式独立工具」双链路设计：
 
-入口：`/zh/agent`，后端 `POST /AutoAgent`（SSE）。
+### 1. 智能体（`/zh/agent`）
+- 入口：`/zh/agent`，后端 `POST /AutoAgent` / SSE 流式接口
+- ReAct（单步任务）与 Plan-Solve（多步规划 + 并发执行 + 总结）
+- 跨会话记忆、上下文窗口计量与自动压缩
+- 可插拔业务 Skill（小红书图文、品牌视觉保持、竞品快照等）
+- 内置图像生成与编辑、视觉理解、提示词优化、Skill 读取与会话文件管理
 
-- ReAct：思考 → 调用工具 → 观察结果，适合单步对话
-- Plan-Solve：规划不超过 5 步的子任务，再逐步执行并总结
-- 跨会话记忆、上下文窗口计量与压缩
-- 可插拔 Skill：`skills/general` 默认启用，`skills/selectable` 按需覆盖
-- 智能体自行调度的工具包括图像生成与编辑、视觉理解、提示词优化、Skill 读取和会话文件清单
-
-### 图像工具
-
-入口：`/zh/tool/[toolId]`，后端 `POST /tool/*`。
+### 2. 独立图像工具箱（`/zh/tool/[toolId]`）
 
 | 类别 | 工具 |
 |------|------|
 | 图像处理 | 图像超分、超清增强、超清实感、图像分层、电商产品精修 |
 | 风格转换 | 角色设定图、人物转手办 |
 | 创意生成 | 漂浮岛立体模型、圣诞装饰品 3D 人物、一键表情包 |
-| 电商 | 宣传海报、商品详情图、场景图 |
+| 电商视觉 | 宣传海报、商品详情图、场景图 |
 
-### 平台
-
-- 手机号登录、短信验证码、Access Token + Refresh Token
-- 会话与项目、文件上传（对象存储）
-- 会员与定价页
+### 3. 搜索与沙箱网关（`crispix-tool`）
+- 基于 FastAPI 的独立工具网关，集成 Tavily、Firecrawl、百炼/火山搜索与 E2B/AGS 沙箱执行
 
 ## 架构
 
 ```mermaid
 flowchart LR
-  Web["Next.js 前端"]
-  API["Spring Boot :8080"]
-  Tool["crispix-tool :8000"]
-  LLM["大模型"]
-  Img["图像模型"]
+  Web["Next.js 前端 (:3000)"]
+  API["Spring Boot 后端 (:8080)"]
+  Tool["crispix-tool 网关 (:8000)"]
+  LLM["大模型 API"]
+  Img["图像模型 API"]
   Search["搜索 / 抓取 / 沙箱"]
 
-  Web -->|"SSE /AutoAgent"| API
+  Web -->|"SSE 流式对话"| API
   Web -->|"REST /tool/*"| API
   API --> LLM
   API --> Img
@@ -133,32 +121,11 @@ flowchart LR
   Tool --> Search
 ```
 
-| 服务 | 技术 | 默认地址 |
-|------|------|----------|
+| 服务 | 技术栈 | 默认地址 |
+|------|--------|----------|
 | 前端 | Next.js 16、React 19、Ant Design 6、Tailwind CSS 4 | http://localhost:3000 |
 | 后端 | Java 17、Spring Boot 3.2.2、MyBatis-Flex、MySQL、Redis | http://localhost:8080 |
 | 工具网关 | Python 3.11、FastAPI | http://localhost:8000 |
-
-本地开发时，前端请求写死为 `http://localhost:8080`（见 `crispix-agent-frontend/src/utils/request.js`）。智能体不依赖工具网关也能对话；搜索和沙箱能力需要先启动 `crispix-tool`。
-
-## 仓库结构
-
-```text
-Crispix-Agent/
-├── crispix-agent-frontend/    # Next.js 前端
-├── crispix-agent-backend/     # Spring Boot 后端与智能体
-│   ├── skills/                # Skill 定义（SKILL.md）
-│   └── sql/                   # 数据库脚本
-├── crispix-tool/              # FastAPI 搜索、抓取与沙箱网关
-└── README.md
-```
-
-各子项目有自己的说明：
-
-- [前端](crispix-agent-frontend/README.md)
-- [后端](crispix-agent-backend/README.md)
-- [工具网关](crispix-tool/README.md)
-- [Skill 目录约定](crispix-agent-backend/skills/README.md)
 
 ## 环境要求
 
@@ -167,95 +134,80 @@ Crispix-Agent/
 | JDK | 17+ |
 | Maven | 3.8+ |
 | Node.js | 20.9+ |
-| Python | 3.11+（仅工具网关） |
+| Python | 3.11+（仅工具网关，可选） |
 | MySQL | 8+ |
 | Redis | 6+ |
 
-## 快速开始
+## 快速开始（支持免登录 Demo 模式）
 
-三个服务分开启动。先准备数据库，再启动后端，最后启动前端。
+### 1. 初始化数据库
+在 MySQL 中创建 `crispix_agent` 库，并执行 `crispix-agent-backend/sql/create_table.sql`。
 
-### 1. 数据库
-
-在 MySQL 中创建库，并执行 `crispix-agent-backend/sql/` 下的建表脚本。
-
-### 2. 后端
-
-编辑 `crispix-agent-backend/src/main/resources/application.yml`，填入数据库、Redis、对象存储和大模型相关配置。
+### 2. 启动后端
+从模板复制配置文件并填入数据库、Redis 与大模型 API Key：
 
 ```bash
 cd crispix-agent-backend
+cp src/main/resources/application.yml.example src/main/resources/application.yml
+```
+
+> 默认模板中 `crispix.auth.enabled: false`，本地可直接**免短信、免登录**体验所有对话与工具功能（如需在生产环境启用完整手机号登录与会员校验，请改为 `true`）。
+
+```bash
 mvn clean package -DskipTests
 java -jar target/crispix-agent-backend-0.0.1-SNAPSHOT.jar
 ```
 
-服务启动在 http://localhost:8080 。接口文档由 Knife4j / SpringDoc 提供。
+服务启动在 http://localhost:8080 ，接口文档地址：http://localhost:8080/doc.html 。
 
-### 3. 前端
+### 3. 启动前端
 
 ```bash
 cd crispix-agent-frontend
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-打开 http://localhost:3000 。生产构建：
+`.env.example` 已默认配置：
+- `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080`
+- `NEXT_PUBLIC_DEMO_MODE=true`（免登录直接进入体验）
 
-```bash
-npm run build
-npm run start
-```
+打开 http://localhost:3000 即可使用。
 
-### 4. 工具网关（可选）
+### 4. 启动工具网关（可选，仅搜索/抓取/沙箱需要）
 
 ```bash
 cd crispix-tool
 python -m venv .venv
-```
-
-Windows：
-
-```bash
-.venv\Scripts\activate
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-copy .env.example .env
+cp .env.example .env
 uvicorn src.main:app --reload --port 8000
 ```
 
-macOS / Linux 将激活命令换成 `source .venv/bin/activate`，复制环境文件用 `cp .env.example .env`。
+OpenAPI 文档：http://localhost:8000/docs 。
 
-OpenAPI：http://localhost:8000/docs
+## 仓库结构与文档
 
-## 配置
+```text
+Crispix-Agent/
+├── crispix-agent-frontend/    # Next.js 前端
+├── crispix-agent-backend/     # Spring Boot 后端与多智能体引擎
+│   ├── skills/                # Skill 定义（SKILL.md）
+│   └── sql/                   # 数据库建表脚本
+├── crispix-tool/              # FastAPI 搜索、抓取与沙箱网关
+├── 作品集/                     # 产品文档、上下文架构与产品评估报告
+├── README.md
+└── README_EN.md
+```
 
-不要把密钥提交到仓库。
-
-| 位置 | 作用 |
-|------|------|
-| `crispix-agent-backend/src/main/resources/application.yml` | 从 `application.yml.example` 复制。端口、MySQL、Redis、JWT、大模型、对象存储、短信。原文件已从 git 排除 |
-| `crispix-agent-frontend/.env.local` | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`。后端地址写在 `src/utils/request.js` 和 `src/utils/querySSE.js` |
-| `crispix-tool/.env` | Tavily、Firecrawl、百炼、E2B / AGS 沙箱 |
-
-后端需要可用的大模型密钥后，智能体对话才能跑通。图像工具还依赖对应的图像模型服务。
-
-## 文档
-
-仓库内的产品与设计说明：
-
-| 文档 | 内容 |
-|------|------|
-| [智能体产品文档](作品集/Crispix-Agent智能体产品文档.md) | 智能体架构、记忆、Skill、SSE |
-| [项目立项与产品规划](作品集/Crispix-Agent项目立项与产品规划文档.md) | 背景、用户、功能边界 |
-| [智能体产品评估](作品集/Crispix-Agent智能体产品评估报告.md) | 产品与市场评估 |
-
-## 参与贡献
-
-1. Fork 本仓库并新建分支：`feat/...` 或 `fix/...`
-2. 提交信息使用 `type(scope): subject`，例如 `feat(agent): add session file listing`
-3. 后端改动配上必要的 SQL 迁移；前端改动保持现有 ESLint 规则
-4. 发起 Pull Request，说明动机、主要改动和验证方式
-
-类型：`feat`、`fix`、`docs`、`refactor`、`test`、`chore`。
+深入阅读：
+- [智能体产品文档](作品集/Crispix-Agent智能体产品文档.md) — 多智能体架构、上下文压缩、记忆与 Skill 机制
+- [上下文系统详解](作品集/Crispix%20Agent上下文系统.md) — Token 计量与两级压缩设计
+- [项目立项与产品规划](作品集/Crispix-Agent项目立项与产品规划文档.md) — 产品背景与边界
+- [智能体产品评估报告](作品集/Crispix-Agent智能体产品评估报告.md) — 产品与市场复盘
 
 ## 许可证
 

@@ -6,6 +6,8 @@ import { shouldRedirectTo403, isProtectedRoute } from '@/routes';
 import { getAccessToken, getRefreshToken } from '@/utils/token';
 import { useEffect, useState } from 'react';
 
+const IS_DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
 /**
  * 路由保护组件（客户端权限检查）
  * 检查用户是否已登录，未登录时显示403页面
@@ -29,8 +31,12 @@ const AuthGuard = ({ children }) => {
     const token = getAccessToken() || getRefreshToken();
     const hasTokenValue = !!token;
     setHasToken(hasTokenValue);
-    console.log('[AuthGuard] useEffect - mounted:', true, 'hasToken:', hasTokenValue, 'token:', token ? 'exists' : 'null');
   }, []);
+
+  // 开源/Demo 模式直接放行所有受保护路由
+  if (IS_DEMO_MODE) {
+    return <>{children}</>;
+  }
 
   const isProtected = isProtectedRoute(pathname);
 

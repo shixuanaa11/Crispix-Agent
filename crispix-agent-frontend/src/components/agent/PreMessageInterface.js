@@ -24,22 +24,22 @@ const pickRandomHeroTitle = () =>
 const SUGGESTION_CHIPS = [
   [
     {
-      message: '日落时分的京都竹林，胶片质感，浅景深',
-      icon: EditOutlined,
-      tag: '风景插画',
+      message: '帮我规划一套小红书干货图文：主题是「AI 电商主图提效」，输出封面 + 3 张分镜配图',
+      icon: PictureOutlined,
+      tag: '小红书图文',
     },
     {
-      message: '雨夜霓虹街头，赛博朋克氛围，电影级冷暖光',
+      message: '为一款极简风香薰蜡烛设计电商主图与温暖家居场景图，保持品牌色调与瓶身质感一致',
       icon: CameraOutlined,
-      tag: '氛围场景',
+      tag: '电商视觉',
       compact: true,
     },
   ],
   [
     {
-      message: '设计一张小红书笔记封面：清爽排版，主视觉突出，暖调留白',
-      icon: PictureOutlined,
-      tag: '封面设计',
+      message: '调研同类极简护肤品的热门主图视觉风格，总结差异化卖点并生成 1 张高转化促销海报',
+      icon: SearchOutlined,
+      tag: '竞品拆解 + 海报',
       showSearch: true,
     },
   ],
