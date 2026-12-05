@@ -11,11 +11,6 @@ import com.jd.genie.agent.enums.RoleType;
 import com.jd.genie.agent.enums.ToolStatus;
 import com.jd.genie.agent.llm.LLM;
 import com.jd.genie.agent.memory.pipeline.MemoryPipeline;
-import com.jd.genie.agent.memory.injection.MemoryInjectionContext;
-import com.jd.genie.agent.memory.injection.MemoryPromptPlaceholders;
-import com.jd.genie.agent.memory.injection.dto.InjectionResult;
-import com.jd.genie.agent.memory.dto.ToolPair;
-import com.jd.genie.agent.memory.write.ArtifactCapture;
 import com.jd.genie.agent.prompt.ToolCallPrompt;
 import com.jd.genie.agent.skill.SkillSnapshot;
 import com.jd.genie.agent.skill.SkillSnapshotService;
@@ -128,40 +123,30 @@ public class ReactImplAgent extends ReActAgent {
     @Override
     public boolean think() {
         String filesStr = FileManifestRenderer.render(context);
-        InjectionResult injection = InjectionResult.EMPTY;
-        if (memoryPipeline != null) {
-            injection = memoryPipeline.prompt().build(context);
-            MemoryInjectionContext.apply(context, injection);
-            log.info("[MemoryV2][ReactAgent] think 记忆注入 turnIndex={} sessionId={} userId={} "
-                            + "userPersonaChars={} sceneChars={} recalledChars={}",
-                    context.getTurnIndex(), context.getSessionId(), context.getUserId(),
-                    injection.userPersona().length(), injection.scene().length(), injection.recalledMemory().length());
-        } else {
-            MemoryInjectionContext.clear(context);
-        }
 
-        setSystemPrompt(MemoryPromptPlaceholders.applySystemPlaceholders(getSystemPromptSnapshot(), filesStr, injection));
-        setNextStepPrompt(MemoryPromptPlaceholders.applyNextStepPlaceholders(getNextStepPromptSnapshot(), filesStr, injection));
-
-        // Skills（MVP）：每轮构建/刷新快照并注入 system prompt
+        // Skills 快照拼接到静态 System 前缀（同轮内字节级不变，保障 Prefix KV Cache 命中）
         SkillSnapshot snapshot = skillSnapshotService.getOrBuild(context, getName());
-        if (snapshot != null && snapshot.getSkillsPrompt() != null && !snapshot.getSkillsPrompt().isEmpty()) {
-            setSystemPrompt(getSystemPrompt() + snapshot.getSkillsPrompt());
-        }
+        String skillsPrompt = snapshot != null ? snapshot.getSkillsPrompt() : null;
+        com.jd.genie.agent.context.ContextAssembler assembler = contextAssembler();
+        setSystemPrompt(assembler.buildStaticSystemPrompt(getSystemPromptSnapshot(), skillsPrompt));
 
-        reportContextWindow(filesStr, snapshot != null ? snapshot.getSkillsPrompt() : null);
+        boolean needNextStep = getMemory().getLastMessage() == null
+                || !RoleType.USER.equals(getMemory().getLastMessage().getRole());
+        String ephemeralTail = assembler.buildEphemeralTail(
+                getNextStepPromptSnapshot(), filesStr, needNextStep);
+        setNextStepPrompt(ephemeralTail);
 
-        if (!getMemory().getLastMessage().getRole().equals(RoleType.USER)) {
-            Message userMsg = Message.userMessage(getNextStepPrompt(), null);
-            getMemory().addMessage(userMsg);
-        }
+        reportContextWindow(filesStr, skillsPrompt);
+
+        // 投影出本次 LLM 调用的只读消息视图（绝不把 nextStepPrompt/动态文件清单永久写入 Memory）
+        List<Message> llmMessages = assembler.assembleMessagesForLlm(getMemory().getMessages(), ephemeralTail);
         try {
             // 获取带工具选项的响应
             context.setStreamMessageType("tool_thought");
 
             CompletableFuture<LLM.ToolCallResponse> future = getLlm().askTool(
                     context,
-                    getMemory().getMessages(),
+                    llmMessages,
                     Message.systemMessage(getSystemPrompt(), null),
                     availableTools,
                     ToolChoice.AUTO, null, context.getIsStream(), 300
@@ -260,6 +245,7 @@ public class ReactImplAgent extends ReActAgent {
             }
 
             String observedResult = llmResult != null ? llmResult : "";
+            observedResult = offloadToolOutputIfNeeded(toolName, command.getId(), observedResult);
             if (maxObserve != null) {
                 observedResult = observedResult.substring(0, Math.min(observedResult.length(), maxObserve));
             }
@@ -272,28 +258,7 @@ public class ReactImplAgent extends ReActAgent {
                 getMemory().addMessage(Message.toolMessage(observedResult, command.getId(), null));
             }
 
-            // ③-d 记忆写路径：工具结果 offload
-            if (memoryPipeline != null) {
-                String nodeId = "n_" + command.getId().replaceAll("[^a-zA-Z0-9]", "_");
-                String rawResult = llmResult != null ? llmResult : "";
-                ToolPair pair = ToolPair.builder()
-                        .toolName(toolName)
-                        .toolCallId(command.getId())
-                        .nodeId(nodeId)
-                        .params(toolParam)
-                        .result(rawResult)
-                        .timestamp(Instant.now().toString())
-                        .build();
-                memoryPipeline.writer().captureToolResult(pair);
-            }
-
-            // ③-e 记忆写路径：artifact_produced 事件
-            emitArtifactProduced(command, llmResult, toolName);
             results.add(llmResult != null ? llmResult : "");
-        }
-
-        if (memoryPipeline != null) {
-            memoryPipeline.writer().flushOffloadPending();
         }
 
         return String.join("\n\n", results);
@@ -459,25 +424,8 @@ public class ReactImplAgent extends ReActAgent {
         }
 
         String nodeId = "n_" + command.getId().replaceAll("[^a-zA-Z0-9]", "_");
-        memoryPipeline.writer().captureArtifact(ArtifactCapture.builder()
-                .nodeId(nodeId)
-                .toolName(toolName)
-                .turnIndex(context.getTurnIndex())
-                .fileId(fileId)
-                .cosUrl(cosUrl)
-                .fileName(fileName)
-                .mediaType(mediaType)
-                .promptShort(promptShort)
-                .parentFileId(parentFileId)
-                .eventData(data)
-                .productFile(com.jd.genie.agent.dto.File.builder()
-                        .fileId(fileId)
-                        .ossUrl(cosUrl)
-                        .fileName(fileName)
-                        .fileType(mediaType)
-                        .description(promptShort)
-                        .build())
-                .build());
+        log.debug("[ReactAgent] artifact_produced nodeId={} fileId={} mediaType={} tool={}",
+                nodeId, fileId, mediaType, toolName);
     }
 
     /**

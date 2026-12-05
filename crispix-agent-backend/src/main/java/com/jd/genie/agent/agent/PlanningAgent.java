@@ -6,9 +6,6 @@ import com.jd.genie.agent.dto.tool.ToolChoice;
 import com.jd.genie.agent.enums.AgentState;
 import com.jd.genie.agent.enums.RoleType;
 import com.jd.genie.agent.llm.LLM;
-import com.jd.genie.agent.memory.injection.MemoryInjectionContext;
-import com.jd.genie.agent.memory.injection.MemoryPromptPlaceholders;
-import com.jd.genie.agent.memory.injection.dto.InjectionResult;
 import com.jd.genie.agent.prompt.PlanningPrompt;
 import com.jd.genie.agent.skill.SkillSnapshot;
 import com.jd.genie.agent.skill.SkillSnapshotService;
@@ -96,30 +93,22 @@ public class PlanningAgent extends ReActAgent {
     public boolean think() {
         long startTime = System.currentTimeMillis();
         String filesStr = FileManifestRenderer.render(context);
-        InjectionResult injection = InjectionResult.EMPTY;
-        if (memoryPipeline() != null) {
-            injection = memoryPipeline().prompt().build(context);
-            MemoryInjectionContext.apply(context, injection);
-            log.info("[Memory][PlanningAgent] think 记忆注入 turnIndex={} sessionId={} userId={} "
-                            + "userPersonaChars={} sceneChars={} recalledChars={}",
-                    context.getTurnIndex(), context.getSessionId(), context.getUserId(),
-                    injection.userPersona().length(), injection.scene().length(), injection.recalledMemory().length());
-        } else {
-            MemoryInjectionContext.clear(context);
-        }
 
-        setSystemPrompt(MemoryPromptPlaceholders.applySystemPlaceholders(getSystemPromptSnapshot(), filesStr, injection));
-        setNextStepPrompt(MemoryPromptPlaceholders.applyNextStepPlaceholders(getNextStepPromptSnapshot(), filesStr, injection));
+        // Skills：规划阶段注入可用技能列表，与静态 System 前缀合并保 KV Cache
+        SkillSnapshot snapshot = skillSnapshotService.getOrBuild(context, getName());
+        String skillsPrompt = snapshot != null ? snapshot.getSkillsPrompt() : null;
+        com.jd.genie.agent.context.ContextAssembler assembler = contextAssembler();
+        setSystemPrompt(assembler.buildStaticSystemPrompt(getSystemPromptSnapshot(), skillsPrompt));
         log.info("{} planer fileStr {}", context.getRequestId(), filesStr);
 
-        // Skills：规划阶段注入可用技能列表，让 planner 在制定计划时能感知到技能能力
-        SkillSnapshot snapshot = skillSnapshotService.getOrBuild(context, getName());
-        if (snapshot != null && snapshot.getSkillsPrompt() != null && !snapshot.getSkillsPrompt().isEmpty()) {
-            setSystemPrompt(getSystemPrompt() + snapshot.getSkillsPrompt());
-        }
+        boolean needNextStep = getMemory().getLastMessage() == null
+                || !RoleType.USER.equals(getMemory().getLastMessage().getRole());
+        String ephemeralTail = assembler.buildEphemeralTail(
+                getNextStepPromptSnapshot(), filesStr, needNextStep);
+        setNextStepPrompt(ephemeralTail);
 
         // system prompt 完全重建后计量上下文窗口分层用量（SSE 推送 + 落库）
-        reportContextWindow(filesStr, snapshot != null ? snapshot.getSkillsPrompt() : null);
+        reportContextWindow(filesStr, skillsPrompt);
 
         // 关闭了动态更新Plan，直接执行下一个task
         if (isColseUpdate) {
@@ -130,14 +119,11 @@ public class PlanningAgent extends ReActAgent {
         }
 
         try {
-            if (!getMemory().getLastMessage().getRole().equals(RoleType.USER)) {
-                Message userMsg = Message.userMessage(getNextStepPrompt(), null);
-                getMemory().addMessage(userMsg);
-            }
+            List<Message> llmMessages = assembler.assembleMessagesForLlm(getMemory().getMessages(), ephemeralTail);
 
             context.setStreamMessageType("plan_thought");
             CompletableFuture<LLM.ToolCallResponse> future = getLlm().askTool(context,
-                    getMemory().getMessages(),
+                    llmMessages,
                     Message.systemMessage(getSystemPrompt(), null),
                     availableTools,
                     ToolChoice.AUTO, null, context.getIsStream(), 300

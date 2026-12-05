@@ -69,7 +69,7 @@ class StandardHistoryHydratorCheckpointTest {
     void hydrate_fallsBackToLegacyWhenCheckpointMiss() {
         when(genieConfig.isShortTermCheckpointEnabled()).thenReturn(true);
         when(checkpointService.loadMessages("conv-1")).thenReturn(List.of());
-        when(legacySessionHydrator.hydrate(any(), anyString(), anyString())).thenAnswer(invocation -> {
+        when(legacySessionHydrator.hydrate(any(com.jd.genie.agent.agent.BaseAgent.class), anyString(), anyString())).thenAnswer(invocation -> {
             agent.getMemory().addMessage(Message.userMessage("legacy-1", null));
             agent.getMemory().addMessage(Message.assistantMessage("legacy-2", null));
             return 2;
@@ -121,7 +121,7 @@ class StandardHistoryHydratorCheckpointTest {
 
         assertNull(result.strategy());
         assertEquals(0, result.turnsInjected());
-        verify(legacySessionHydrator, never()).hydrate(any(), anyString(), anyString());
+        verify(legacySessionHydrator, never()).hydrate(any(com.jd.genie.agent.agent.BaseAgent.class), anyString(), anyString());
     }
 
     @Test

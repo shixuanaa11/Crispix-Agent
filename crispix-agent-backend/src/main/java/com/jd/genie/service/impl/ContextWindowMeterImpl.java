@@ -10,6 +10,7 @@ import com.jd.genie.agent.tool.BaseTool;
 import com.jd.genie.agent.tool.ToolCollection;
 import com.jd.genie.data.entity.ConversationContextMetric;
 import com.jd.genie.data.mapper.ConversationContextMetricMapper;
+import com.jd.genie.data.mapper.ConversationMapper;
 import com.jd.genie.model.dto.ContextBreakdown;
 import com.jd.genie.service.ContextWindowMeter;
 import lombok.extern.slf4j.Slf4j;
@@ -36,15 +37,27 @@ public class ContextWindowMeterImpl implements ContextWindowMeter {
 
     private static final int DEFAULT_MAX_INPUT = 128_000;
     private static final double DB_WRITE_MIN_DELTA = 0.5;
+    private static final int MAX_TRACKED_ENTRIES = 2000;
 
     private final ObjectMapper objectMapper;
     private final ConversationContextMetricMapper metricMapper;
+    @Autowired(required = false)
+    private ConversationMapper conversationMapper;
     private final TokenCounter fallbackTokenCounter = new TokenCounter();
-    private final Map<String, Double> lastWrittenPercent = new ConcurrentHashMap<>();
-    /** conversationId -> 峰值 contextUsagePercent（L4 退役后由本组件维护） */
-    private final Map<String, Double> peakContextPercent = new ConcurrentHashMap<>();
-    /** conversationId -> 峰值 promptTokens */
-    private final Map<String, Integer> peakPromptTokens = new ConcurrentHashMap<>();
+    private final Map<String, Double> lastWrittenPercent = newBoundedLruMap();
+    /** conversationId -> 峰值 contextUsagePercent（有界 LRU，防长期运行 OOM） */
+    private final Map<String, Double> peakContextPercent = newBoundedLruMap();
+    /** conversationId -> 峰值 promptTokens（有界 LRU，防长期运行 OOM） */
+    private final Map<String, Integer> peakPromptTokens = newBoundedLruMap();
+
+    private static <V> Map<String, V> newBoundedLruMap() {
+        return java.util.Collections.synchronizedMap(new LinkedHashMap<String, V>(128, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, V> eldest) {
+                return size() > MAX_TRACKED_ENTRIES;
+            }
+        });
+    }
 
     @Autowired
     public ContextWindowMeterImpl(ObjectMapper objectMapper, ConversationContextMetricMapper metricMapper) {
@@ -114,12 +127,14 @@ public class ContextWindowMeterImpl implements ContextWindowMeter {
         int v5UserMemoryTokens = resolveV5UserInjectionTokens(agent, tc);
         int memoryTokens = v5SystemMemoryTokens + v5UserMemoryTokens;
         int toolSchemaTokens = estimateToolsTokens(agent.getAvailableTools(), tc);
-        int systemBaseTokens = Math.max(0, sysTotal - filesTokens - skillTokens - v5SystemMemoryTokens);
+        // Static SystemPrompt 仅包含 systemBase + skill + v5SystemMemory（files 已移至末尾 Ephemeral 尾注），
+        // 严格保证 6 个分量互斥，总和与 promptTokens 完全一致（占比和恒等于 100%）。
+        int systemBaseTokens = Math.max(0, sysTotal - skillTokens - v5SystemMemoryTokens);
 
         List<Message> messages = agent.getMemory() != null ? agent.getMemory().getMessages() : null;
         int historyTokens = tc.countMessages(messages);
 
-        int promptTokens = sysTotal + toolSchemaTokens + historyTokens;
+        int promptTokens = systemBaseTokens + toolSchemaTokens + filesTokens + skillTokens + memoryTokens + historyTokens;
         if (promptTokens <= 0) {
             promptTokens = 1;
         }
@@ -195,6 +210,9 @@ public class ContextWindowMeterImpl implements ContextWindowMeter {
                     tokenByName.put(c.getName(), c.getTokens());
                 }
             }
+            BigDecimal usagePct = BigDecimal.valueOf(Math.min(bd.getContextUsagePercent(), 100.0))
+                    .setScale(2, RoundingMode.HALF_UP);
+            LocalDateTime now = LocalDateTime.now();
             ConversationContextMetric metric = ConversationContextMetric.builder()
                     .conversationId(ctx.getConversationId())
                     .requestId(ctx.getRequestId())
@@ -205,7 +223,7 @@ public class ContextWindowMeterImpl implements ContextWindowMeter {
                     .effectiveMaxTokens(bd.getRuntimeBudget())
                     .totalTokens(bd.getPromptTokens())
                     .ratio(BigDecimal.valueOf(bd.getRuntimeUsage()).setScale(3, RoundingMode.HALF_UP))
-                    .usagePercent(BigDecimal.valueOf(Math.min(bd.getContextUsagePercent(), 100.0)).setScale(2, RoundingMode.HALF_UP))
+                    .usagePercent(usagePct)
                     .systemBaseTokens(tokenByName.getOrDefault("systemBase", 0))
                     .toolTokens(tokenByName.getOrDefault("tools", 0))
                     .filesTokens(tokenByName.getOrDefault("files", 0))
@@ -213,9 +231,12 @@ public class ContextWindowMeterImpl implements ContextWindowMeter {
                     .memoryTokens(tokenByName.getOrDefault("memory", 0))
                     .historyTokens(tokenByName.getOrDefault("history", 0))
                     .breakdownJson(objectMapper.writeValueAsString(bd))
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(now)
                     .build();
             metricMapper.insert(metric);
+            if (conversationMapper != null && StringUtils.isNotBlank(ctx.getConversationId())) {
+                conversationMapper.updateContextUsagePercent(ctx.getConversationId(), usagePct, now);
+            }
         } catch (Exception e) {
             log.warn("[ContextWindowMeter] 监控写库失败: {}", e.getMessage());
         }

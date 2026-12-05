@@ -193,6 +193,13 @@ knife4j:
   setting:
     language: zh_cn
 
+# Context Engineering v2: Artifact Offloading & Atomic Turn Compaction
+context:
+  artifact_offload_enabled: true
+  artifact_inline_max_chars: 2500
+  # Optional custom directory for offloaded artifacts; defaults to ${java.io.tmpdir}/crispix-artifacts
+  artifact_base_dir: ""
+
 logging:
   level:
     root: INFO

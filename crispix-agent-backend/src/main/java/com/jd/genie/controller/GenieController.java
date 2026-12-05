@@ -15,8 +15,6 @@ import com.jd.genie.agent.tool.common.EditFileTool;
 import com.jd.genie.agent.tool.common.ReadFileTool;
 import com.jd.genie.agent.tool.common.SkillReadTool;
 import com.jd.genie.agent.tool.common.WriteFileTool;
-import com.jd.genie.agent.tool.memory.ConversationSearchTool;
-import com.jd.genie.agent.tool.memory.MemorySearchTool;
 import com.jd.genie.agent.util.DateUtil;
 import com.jd.genie.agent.util.ThreadUtil;
 import com.jd.genie.common.AgentSelectableToolEnum;
@@ -324,6 +322,10 @@ public class GenieController {
             SkillReadTool skillReadTool = new SkillReadTool();
             skillReadTool.setAgentContext(agentContext);
 
+            // 外置 Artifact 按需读取工具（Filesystem as Context）
+            com.jd.genie.agent.context.ReadArtifactTool readArtifactTool = new com.jd.genie.agent.context.ReadArtifactTool();
+            readArtifactTool.setAgentContext(agentContext);
+
             if (enableSeedDream) {
                 toolCollection.addTool(seedDreamTool);
             }
@@ -336,6 +338,7 @@ public class GenieController {
             toolCollection.addTool(imageOcrTool);
             toolCollection.addTool(promptOptTool);
             toolCollection.addTool(skillReadTool);
+            toolCollection.addTool(readArtifactTool);
 
 
 
@@ -356,17 +359,6 @@ public class GenieController {
             EditFileTool editFileTool = new EditFileTool();
             editFileTool.setAgentContext(agentContext);
             toolCollection.addTool(editFileTool);
-
-            // 记忆检索工具（对齐腾讯 4-E）：memory_search 搜 L1，conversation_search 搜 L0；core 关闭时不注册
-            if (genieConfig.isMemoryCoreEnabled()) {
-                MemorySearchTool memorySearchTool = new MemorySearchTool();
-                memorySearchTool.setAgentContext(agentContext);
-                toolCollection.addTool(memorySearchTool);
-
-                ConversationSearchTool conversationSearchTool = new ConversationSearchTool();
-                conversationSearchTool.setAgentContext(agentContext);
-                toolCollection.addTool(conversationSearchTool);
-            }
 
         }
 

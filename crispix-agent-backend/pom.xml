@@ -163,38 +163,6 @@
             <artifactId>jtokkit</artifactId>
             <version>1.1.0</version>
         </dependency>
-
-        <!-- SQLite JDBC：P4 长期记忆 core（memory.db + FTS5），随 workspace 文件持久化 -->
-        <dependency>
-            <groupId>org.xerial</groupId>
-            <artifactId>sqlite-jdbc</artifactId>
-            <version>3.45.3.0</version>
-        </dependency>
-
-        <!-- 火山引擎 VikingDB 数据面 SDK（Data/Search/Embedding，线上向量库检索层 P2） -->
-        <dependency>
-            <groupId>com.volcengine</groupId>
-            <artifactId>vikingdb-java-sdk</artifactId>
-            <version>0.1.13</version>
-        </dependency>
-        <!-- 火山引擎 VikingDB 控制面 SDK -->
-        <dependency>
-            <groupId>com.volcengine</groupId>
-            <artifactId>volcengine-java-sdk-vikingdb</artifactId>
-            <version>2.0.22</version>
-        </dependency>
-
-        <!-- PostgreSQL 驱动：pgvector 检索后端（provider=pgvector，自托管单库免双写） -->
-        <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-        </dependency>
-        <!-- pgvector-java：PGvector / PGsparsevec 类型 + registerTypes(conn) 注册 -->
-        <dependency>
-            <groupId>com.pgvector</groupId>
-            <artifactId>pgvector</artifactId>
-            <version>0.1.6</version>
-        </dependency>
     </dependencies>
 
 

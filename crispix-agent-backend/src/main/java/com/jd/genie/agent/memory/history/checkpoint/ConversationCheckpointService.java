@@ -81,26 +81,16 @@ public class ConversationCheckpointService {
             String json = ConversationCheckpointMessageCodec.serialize(prepared);
             LocalDateTime now = LocalDateTime.now();
 
-            ConversationCheckpoint existing = checkpointMapper.selectByConversationId(conversationId);
-            if (existing == null) {
-                ConversationCheckpoint row = ConversationCheckpoint.builder()
-                        .conversationId(conversationId)
-                        .messagesJson(json)
-                        .messageCount(prepared.size())
-                        .lastSessionId(lastSessionId)
-                        .turnCount(turnCount)
-                        .createdAt(now)
-                        .updatedAt(now)
-                        .build();
-                checkpointMapper.insert(row);
-            } else {
-                existing.setMessagesJson(json);
-                existing.setMessageCount(prepared.size());
-                existing.setLastSessionId(lastSessionId);
-                existing.setTurnCount(turnCount);
-                existing.setUpdatedAt(now);
-                checkpointMapper.update(existing);
-            }
+            ConversationCheckpoint row = ConversationCheckpoint.builder()
+                    .conversationId(conversationId)
+                    .messagesJson(json)
+                    .messageCount(prepared.size())
+                    .lastSessionId(lastSessionId)
+                    .turnCount(turnCount)
+                    .createdAt(now)
+                    .updatedAt(now)
+                    .build();
+            checkpointMapper.upsert(row);
             log.info("{} saved conversationId={} messages={} turnCount={}",
                     LOG_PREFIX, conversationId, prepared.size(), turnCount);
         } catch (Exception e) {

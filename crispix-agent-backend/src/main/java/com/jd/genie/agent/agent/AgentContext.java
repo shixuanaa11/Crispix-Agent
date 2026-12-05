@@ -12,6 +12,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -133,10 +134,9 @@ public class AgentContext {
     String memoryInjectionUserText;
 
     /**
-     * 本轮已使用的记忆检索工具次数（{@code memory_search} + {@code conversation_search} 合计）。
-     *
-     * <p>由 {@link com.jd.genie.agent.memory.core.recall.RetrievalBudgetGuard} 维护，上限 3 次/轮。
+     * 统一的工作区隔离键：优先使用 sessionId（= appId），为空时回退 conversationId。
      */
-    @Builder.Default
-    int retrievalCallCount = 0;
+    public String resolveConversationWorkspaceId() {
+        return StringUtils.defaultIfBlank(sessionId, conversationId);
+    }
 }

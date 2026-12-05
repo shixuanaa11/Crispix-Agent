@@ -15,7 +15,6 @@ import com.jd.genie.agent.memory.pipeline.MemoryPipeline;
 import com.jd.genie.agent.memory.pipeline.MemoryPipelineFactory;
 import com.jd.genie.agent.memory.history.dto.HistoryHydrationResult;
 import com.jd.genie.agent.memory.support.MemoryTurnSupport;
-import com.jd.genie.agent.memory.write.TurnFinishCommand;
 import com.jd.genie.agent.stream.AgentStreamEventAppender;
 import com.jd.genie.agent.stream.MessageSessionRunCoordinator;
 import com.jd.genie.service.AgentHandlerService;
@@ -145,18 +144,9 @@ public class ReactHandlerImpl implements AgentHandlerService {
             return;
         }
         try {
-            memoryPipeline.writer().finishTurn(TurnFinishCommand.builder()
-                    .conversationId(conversationId)
-                    .userQuery(userQuery)
-                    .assistantText(assistantText)
-                    .toolNames(MemoryTurnSupport.collectToolNames(executor))
-                    .productFiles(productFiles)
-                    .turnIndex(agentContext != null ? agentContext.getTurnIndex() : 1)
-                    .llm(llm)
-                    .agentContext(agentContext)
-                    .runtimeMessages(MemoryTurnSupport.snapshotForCheckpoint(
-                            executor.getMemory(), assistantText))
-                    .build());
+            memoryPipeline.saveCheckpoint(
+                    agentContext != null ? agentContext.getTurnIndex() : 1,
+                    MemoryTurnSupport.snapshotForCheckpoint(executor.getMemory(), assistantText));
             memoryPipeline.close();
             log.info("[Memory][ReactHandler] MemoryPipeline 回合收尾完成 conversationId={}", conversationId);
         } catch (Exception e) {

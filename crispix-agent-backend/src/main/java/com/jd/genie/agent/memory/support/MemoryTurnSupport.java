@@ -52,17 +52,22 @@ public final class MemoryTurnSupport {
     }
 
     /**
-     * 构建 checkpoint 持久化用的 messages 快照：runtime memory + 本轮助手摘要（若尚未写入 memory）。
+     * 构建 checkpoint 持久化用的 messages 快照：runtime memory（过滤所有 ephemeral 临时引导消息） + 本轮助手摘要（若尚未写入 memory）。
      */
     public static List<Message> snapshotForCheckpoint(Memory memory, String assistantText) {
         if (memory == null || memory.getMessages() == null) {
             return List.of();
         }
-        List<Message> snapshot = new ArrayList<>(memory.getMessages());
+        List<Message> snapshot = new ArrayList<>();
+        for (Message msg : memory.getMessages()) {
+            if (msg != null && !msg.isEphemeral()) {
+                snapshot.add(msg);
+            }
+        }
         if (StringUtils.isBlank(assistantText)) {
             return snapshot;
         }
-        Message last = memory.getLastMessage();
+        Message last = snapshot.isEmpty() ? null : snapshot.get(snapshot.size() - 1);
         if (last != null && last.getRole() == RoleType.ASSISTANT
                 && assistantText.equals(last.getContent())) {
             return snapshot;

@@ -9,9 +9,6 @@ import com.jd.genie.agent.enums.AgentState;
 import com.jd.genie.agent.enums.RoleType;
 import com.jd.genie.agent.enums.ToolStatus;
 import com.jd.genie.agent.llm.LLM;
-import com.jd.genie.agent.memory.injection.MemoryInjectionContext;
-import com.jd.genie.agent.memory.injection.MemoryPromptPlaceholders;
-import com.jd.genie.agent.memory.injection.dto.InjectionResult;
 import com.jd.genie.agent.memory.pipeline.MemoryPipeline;
 import com.jd.genie.agent.prompt.ToolCallPrompt;
 import com.jd.genie.agent.skill.SkillSnapshot;
@@ -45,8 +42,7 @@ public class ExecutorAgent extends ReActAgent {
 
     private Integer taskId;
 
-    private final SkillSnapshotService skillSnapshotService =
-            SpringContextHolder.getApplicationContext().getBean(SkillSnapshotService.class);
+    private final SkillSnapshotService skillSnapshotService;
 
     // ──────────────── Memory v5: 读写门面 ────────────────
     private MemoryPipeline memoryPipeline;
@@ -54,12 +50,21 @@ public class ExecutorAgent extends ReActAgent {
     public ExecutorAgent(AgentContext context) {
         setName("executor");
         setDescription("an agent that can execute tool calls.");
+        setContext(context);
+        setTaskId(0);
         ApplicationContext applicationContext = SpringContextHolder.getApplicationContext();
+        if (applicationContext == null) {
+            this.skillSnapshotService = null;
+            return;
+        }
+        this.skillSnapshotService = applicationContext.getBean(SkillSnapshotService.class);
         GenieConfig genieConfig = applicationContext.getBean(GenieConfig.class);
 
         StringBuilder toolPrompt = new StringBuilder();
-        for (BaseTool tool : context.getToolCollection().getToolMap().values()) {
-            toolPrompt.append(String.format("工具名：%s 工具描述：%s\n", tool.getName(), tool.getDescription()));
+        if (context != null && context.getToolCollection() != null && context.getToolCollection().getToolMap() != null) {
+            for (BaseTool tool : context.getToolCollection().getToolMap().values()) {
+                toolPrompt.append(String.format("工具名：%s 工具描述：%s\n", tool.getName(), tool.getDescription()));
+            }
         }
 
         String promptKey = "default";
@@ -106,48 +111,33 @@ public class ExecutorAgent extends ReActAgent {
 
     @Override
     public boolean think() {
-        // 文件 manifest（<session_files> 块）注入到 {{files}} 占位符
         String filesStr = FileManifestRenderer.render(context);
         String currentTask = context.getTask() != null ? context.getTask() : context.getQuery();
-        InjectionResult injection = InjectionResult.EMPTY;
-        if (memoryPipeline != null) {
-            injection = memoryPipeline.prompt().build(context);
-            MemoryInjectionContext.apply(context, injection);
-            log.info("[Memory][ExecutorAgent] think 记忆注入 turnIndex={} sessionId={} userId={} "
-                            + "userPersonaChars={} sceneChars={} recalledChars={}",
-                    context.getTurnIndex(), context.getSessionId(), context.getUserId(),
-                    injection.userPersona().length(), injection.scene().length(), injection.recalledMemory().length());
-        } else {
-            MemoryInjectionContext.clear(context);
-        }
 
-        setSystemPrompt(MemoryPromptPlaceholders.applySystemPlaceholders(
-                getSystemPromptSnapshot(), filesStr, injection)
-                .replace("{{task}}", currentTask));
-        setNextStepPrompt(MemoryPromptPlaceholders.applyNextStepPlaceholders(
-                getNextStepPromptSnapshot(), filesStr, injection)
-                .replace("{{task}}", currentTask));
+        SkillSnapshot snapshot = skillSnapshotService != null
+                ? skillSnapshotService.getOrBuild(context, getName()) : null;
+        String skillsPrompt = snapshot != null ? snapshot.getSkillsPrompt() : null;
+        com.jd.genie.agent.context.ContextAssembler assembler = contextAssembler();
+        setSystemPrompt(assembler.buildStaticSystemPrompt(
+                getSystemPromptSnapshot().replace("{{task}}", currentTask), skillsPrompt));
 
-        // Skills（MVP）：每轮构建/刷新快照并注入 system prompt
-        SkillSnapshot snapshot = skillSnapshotService.getOrBuild(context, getName());
-        if (snapshot != null && snapshot.getSkillsPrompt() != null && !snapshot.getSkillsPrompt().isEmpty()) {
-            setSystemPrompt(getSystemPrompt() + snapshot.getSkillsPrompt());
-        }
+        boolean needNextStep = getMemory().getLastMessage() == null
+                || !RoleType.USER.equals(getMemory().getLastMessage().getRole());
+        String ephemeralTail = assembler.buildEphemeralTail(
+                getNextStepPromptSnapshot().replace("{{task}}", currentTask), filesStr, needNextStep);
+        setNextStepPrompt(ephemeralTail);
 
         // system prompt 完全重建后计量上下文窗口分层用量（SSE 推送 + 落库）
-        reportContextWindow(filesStr, snapshot != null ? snapshot.getSkillsPrompt() : null);
+        reportContextWindow(filesStr, skillsPrompt);
 
-        if (!getMemory().getLastMessage().getRole().equals(RoleType.USER)) {
-            Message userMsg = Message.userMessage(getNextStepPrompt(), null);
-            getMemory().addMessage(userMsg);
-        }
+        List<Message> llmMessages = assembler.assembleMessagesForLlm(getMemory().getMessages(), ephemeralTail);
 
         try {
             // 获取带工具选项的响应
             log.info("{} executor ask tool {}", context.getRequestId(), JSON.toJSONString(availableTools));
             CompletableFuture<LLM.ToolCallResponse> future = getLlm().askTool(
                     context,
-                    getMemory().getMessages(),
+                    llmMessages,
                     Message.systemMessage(getSystemPrompt(), null),
                     availableTools,
                     ToolChoice.AUTO, null, false, 300
@@ -240,6 +230,7 @@ public class ExecutorAgent extends ReActAgent {
             }
 
             String observed = result != null ? result : "";
+            observed = offloadToolOutputIfNeeded(toolName, command.getId(), observed);
             if (maxObserve != null) {
                 observed = observed.substring(0, Math.min(observed.length(), maxObserve));
             }

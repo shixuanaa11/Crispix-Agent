@@ -25,7 +25,6 @@ import com.jd.genie.service.AgentHandlerService;
 import com.jd.genie.agent.memory.pipeline.MemoryPipeline;
 import com.jd.genie.agent.memory.pipeline.MemoryPipelineFactory;
 import com.jd.genie.agent.memory.support.MemoryTurnSupport;
-import com.jd.genie.agent.memory.write.TurnFinishCommand;
 import com.jd.genie.util.ProductFileHelper;
 import com.mybatisflex.core.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
@@ -136,21 +135,10 @@ public class PlanSolveHandlerImpl implements AgentHandlerService {
         boolean isResuming = false;
         int resumeStepIdx = 0;
         try {
-            // 主动触发一次 L1.5 判定，为恢复判定提供 isContinuation 依据。
-            // TaskBoundaryJudge 按 lastJudgedTurnIndex 轮次去重：此处判定后，
-            // 后续 BaseAgent.run 内不再重复判定（总调用次数不变，仅提前时序）。
-            if (memoryPipeline != null && memoryPipeline.taskBoundary() != null) {
-                memoryPipeline.taskBoundary().judgeAndTransition(
-                        agentContext.getSessionId(),
-                        genieConfig.getMemoryOffloadAgentName(),
-                        executor.getMemory().getMessages(),
-                        agentContext.getTurnIndex());
-            }
             resumeStepIdx = loadPlanFromCheckpoint(
-                    request.getSessionId(), agentContext.getSessionId(), memoryPipeline, planning);
+                    request.getSessionId(), agentContext.getQuery(), planning);
             isResuming = resumeStepIdx >= 0;
         } catch (Exception e) {
-            // checkpoint 读取/判定异常不阻塞主流程，降级为正常规划
             log.warn("[PlanSolve][Checkpoint] 恢复失败，降级为正常规划 sessionId={}: {}",
                     request.getSessionId(), e.getMessage());
         }
@@ -173,7 +161,29 @@ public class PlanSolveHandlerImpl implements AgentHandlerService {
         int maxStepNum = genieConfig.getPlannerMaxSteps();
         boolean memoryTurnFinished = false;
 
-        while (stepIdx <= maxStepNum) {
+        // 防死循环守卫（P0 修复）：若 PlanningAgent 未创建 Plan 直接给出了纯文本回答（或直接返回 finish），
+        // 直接作为最终结果输出并落库记忆，绝不进入 while (stepIdx <= maxStepNum) 空转烧 Token。
+        boolean hasActivePlan = planning.getPlanningTool() != null && planning.getPlanningTool().getPlan() != null;
+        if (!hasActivePlan || "finish".equals(planningResult)) {
+            log.info("[PlanSolve] 初始规划未创建 Plan 或已直接完成（hasActivePlan={}），跳过执行循环 sessionId={}",
+                    hasActivePlan, request.getSessionId());
+            deletePlanCheckpoint(request.getSessionId());
+            String directAnswer = StringUtils.hasText(planningResult) && !"finish".equals(planningResult)
+                    ? planningResult
+                    : summary.summaryTaskResult(planning.getMemory().getMessages(), request.getQuery()).getTaskSummary();
+            Map<String, Object> directResult = new HashMap<>();
+            directResult.put("taskSummary", directAnswer);
+            agentContext.getPrinter().send(null, "result", directResult, null, true, null);
+
+            // 将本轮用户提问与规划器直接回复写入 executor 记忆，确保 Checkpoint 完整记录本轮对话
+            executor.getMemory().addMessage(com.jd.genie.agent.dto.Message.userMessage(request.getQuery(), null));
+            List<File> productFiles = ProductFileHelper.extractProductFiles(agentContext);
+            finishMemoryTurn(request.getAppId(), request.getQuery(), directAnswer,
+                    productFiles, planning.getLlm(), agentContext, executor);
+            memoryTurnFinished = true;
+        }
+
+        while (!memoryTurnFinished && stepIdx <= maxStepNum) {
             // ---------- 3.1 任务分解 ----------
 
             // 将规划结果按 <sep> 分隔符分割成多个子任务
@@ -268,7 +278,13 @@ public class PlanSolveHandlerImpl implements AgentHandlerService {
 
             // ---------- 3.4 终止条件判断 ----------
 
-            if ("finish".equals(planningResult)) {
+            boolean planMissingAfterReplan = planning.getPlanningTool() == null
+                    || planning.getPlanningTool().getPlan() == null;
+            if ("finish".equals(planningResult) || planMissingAfterReplan) {
+                if (planMissingAfterReplan && !"finish".equals(planningResult)) {
+                    log.warn("[PlanSolve] 重规划后无活跃 Plan，触发防死循环熔断并直接汇总 sessionId={} stepIdx={}",
+                            request.getSessionId(), stepIdx);
+                }
                 // 变更点 6：任务完成，软删 checkpoint，防止下次会话误恢复已完成的旧任务
                 deletePlanCheckpoint(request.getSessionId());
 
@@ -347,8 +363,11 @@ public class PlanSolveHandlerImpl implements AgentHandlerService {
                     executor.getLlm(), agentContext, executor);
         }
 
-        // 轮次快照：取 executor（执行最多 think 步骤）的最后一次 ContextBreakdown 写入 message_session
-        saveRoundContextSnapshot(request.getSessionId(), executor.getLastContextBreakdown());
+        // 轮次快照：优先取 executor 的 ContextBreakdown；若跳过执行循环则取 planning 的快照
+        ContextBreakdown roundBreakdown = executor.getLastContextBreakdown() != null
+                ? executor.getLastContextBreakdown()
+                : planning.getLastContextBreakdown();
+        saveRoundContextSnapshot(request.getSessionId(), roundBreakdown);
 
         // Memory v2 Phase 2：flush events 到 COS + 合并 taskProductFiles 到 productFiles
         flushMemoryAndMergeProducts(request.getAppId(), agentContext);
@@ -454,24 +473,17 @@ public class PlanSolveHandlerImpl implements AgentHandlerService {
      * @return 上次迭代计数（≥0 = 恢复成功；-1 = 无 checkpoint / 非延续任务，走正常规划）
      * @throws Exception 读取/反序列化异常（由调用方捕获并降级为正常规划）
      */
-    private int loadPlanFromCheckpoint(String sessionId, String workspaceId,
-                                       MemoryPipeline memoryPipeline, PlanningAgent planning) throws Exception {
+    private int loadPlanFromCheckpoint(String sessionId, String userQuery, PlanningAgent planning) throws Exception {
         MessagePlan mp = messagePlanService.getOne(
                 QueryWrapper.create().eq("message_id", checkpointMessageId(sessionId)));
         if (mp == null || StringUtils.isEmpty(mp.getSteps())) {
             return -1;
         }
 
-        // 恢复条件闸门：L1.5 判定必须是"延续历史任务"。
-        // 用户放弃旧任务、开启新任务时 isContinuation=false → 清理废弃 checkpoint 并走正常规划；
-        // 判定缺失（lastJudgment 为空）时保守返回 false（宁可不恢复，不可误恢复）。
-        boolean isContinuation = memoryPipeline != null && memoryPipeline.taskBoundary() != null
-                && memoryPipeline.taskBoundary().isContinuation(workspaceId);
-        if (!isContinuation) {
+        // 轻量确定性延续判断（替代重型 L1.5 LLM 门神）：仅当用户明确表达继续/恢复意图时恢复中断计划
+        if (!isExplicitContinuationQuery(userQuery)) {
             deletePlanCheckpoint(sessionId);
-            log.info("[PlanSolve][Checkpoint] 非延续任务（isContinuation=false），"
-                            + "跳过恢复并清理废弃 checkpoint sessionId={}",
-                    sessionId);
+            log.info("[PlanSolve][Checkpoint] 非延续请求，跳过恢复并清理旧 checkpoint sessionId={}", sessionId);
             return -1;
         }
 
@@ -630,24 +642,24 @@ public class PlanSolveHandlerImpl implements AgentHandlerService {
             return;
         }
         try {
-            pipeline.writer().finishTurn(TurnFinishCommand.builder()
-                    .conversationId(conversationId)
-                    .userQuery(userQuery)
-                    .assistantText(assistantText)
-                    .toolNames(MemoryTurnSupport.collectToolNames(executor))
-                    .productFiles(productFiles)
-                    .turnIndex(agentContext.getTurnIndex())
-                    .llm(llm)
-                    .agentContext(agentContext)
-                    .runtimeMessages(MemoryTurnSupport.snapshotForCheckpoint(
-                            executor.getMemory(), assistantText))
-                    .build());
+            pipeline.saveCheckpoint(
+                    agentContext.getTurnIndex(),
+                    MemoryTurnSupport.snapshotForCheckpoint(executor.getMemory(), assistantText));
             pipeline.close();
             log.info("[Memory][PlanSolveHandler] MemoryPipeline 回合收尾完成 conversationId={}", conversationId);
         } catch (Exception e) {
             log.warn("[Memory][PlanSolveHandler] MemoryPipeline 回合收尾失败 conversationId={}: {}",
                     conversationId, e.getMessage());
         }
+    }
+
+    private boolean isExplicitContinuationQuery(String query) {
+        if (!StringUtils.hasText(query)) {
+            return false;
+        }
+        String lower = query.trim().toLowerCase();
+        return lower.contains("继续") || lower.contains("接着") || lower.contains("恢复")
+                || lower.contains("resume") || lower.contains("continue");
     }
 
 

@@ -1,8 +1,9 @@
 package com.jd.genie.agent.agent;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jd.genie.agent.compression.ContextCompressionService;
-import com.jd.genie.agent.compression.ObservationMaskingService;
+import com.jd.genie.agent.context.ArtifactOffloader;
+import com.jd.genie.agent.context.AtomicCompactor;
+import com.jd.genie.agent.context.ContextAssembler;
 import com.jd.genie.agent.dto.Memory;
 import com.jd.genie.agent.dto.Message;
 import com.jd.genie.agent.dto.tool.ToolCall;
@@ -80,27 +81,24 @@ public abstract class BaseAgent {
      * 仅在记忆开启时生效；否则为 no-op，保证旧 MySQL 注入链路不受影响。PlanSolve 内部 planning/executor 复用同一 turnIndex，
      * 由 TaskBoundaryJudge 做轮次去重。
      */
-    protected void triggerTaskBoundary() {
+    protected String resolveConversationWorkspaceId() {
+        return context != null ? context.resolveConversationWorkspaceId() : null;
+    }
+
+    protected ContextAssembler contextAssembler() {
+        return SpringContextHolder.getApplicationContext().getBean(ContextAssembler.class);
+    }
+
+    /**
+     * 将超大工具输出外置到 ArtifactStore，返回紧凑指针；未超阈值则原样返回。
+     */
+    protected String offloadToolOutputIfNeeded(String toolName, String toolCallId, String rawResult) {
         try {
-            MemoryPipeline pipeline = memoryPipeline();
-            if (pipeline == null || pipeline.taskBoundary() == null) {
-                return;
-            }
-            GenieConfig config = SpringContextHolder.getApplicationContext().getBean(GenieConfig.class);
-            if (!config.isMemoryEnabled()) {
-                return;
-            }
-            String workspaceId = context != null ? context.getSessionId() : null;
-            if (workspaceId == null || workspaceId.isEmpty()) {
-                return;
-            }
-            int turnIndex = context != null ? context.getTurnIndex() : -1;
-            pipeline.taskBoundary().judgeAndTransition(workspaceId,
-                    config.getMemoryOffloadAgentName(), memory.getMessages(), turnIndex);
-            // L1.5 判定完成后顺带检查 L2 触发
-            pipeline.canvas().maybeTrigger(workspaceId, config.getMemoryOffloadAgentName());
+            ArtifactOffloader offloader = SpringContextHolder.getApplicationContext().getBean(ArtifactOffloader.class);
+            return offloader.offloadIfNeeded(resolveConversationWorkspaceId(), toolName, toolCallId, rawResult);
         } catch (Exception e) {
-            log.debug("[TaskBoundary] triggerTaskBoundary skipped: {}", e.getMessage());
+            log.debug("[ArtifactOffloader] skipped: {}", e.getMessage());
+            return rawResult;
         }
     }
 
@@ -149,9 +147,6 @@ public abstract class BaseAgent {
             } else {
                 updateMemory(RoleType.USER, queryWithAttachments, null);
             }
-
-            // v7 P2：每轮 run(query) 开始触发 L1.5 门禁
-            triggerTaskBoundary();
         }
 
         List<String> results = new ArrayList<>();
@@ -159,8 +154,8 @@ public abstract class BaseAgent {
             while (currentStep < maxSteps && state != AgentState.FINISHED) {
                 currentStep++;
                 log.info("{} {} Executing step {}/{}", context.getRequestId(), getName(), currentStep, maxSteps);
-                // 先做 observation masking（低风险去 bulk），仍超阈值时再 compaction（摘要）
-                maskObservationsIfNeeded();
+                // 工具大输出已在写入侧由 ArtifactOffloader 外置，不再原地破坏性 mask 历史消息；
+                // 仅在全量 token 预算超阈值时执行原子 Turn 边界压缩。
                 compressMemoryIfNeeded();
                 String stepResult = step();
                 results.add(stepResult);
@@ -336,44 +331,30 @@ public abstract class BaseAgent {
      * 对 message history 中较早的冗长工具输出做选择性折叠（observation masking）。
      * 在 compressMemoryIfNeeded 之前调用：先用低风险方式去掉低价值 bulk，再考虑摘要压缩。
      */
-    protected void maskObservationsIfNeeded() {
-        try {
-            ObservationMaskingService svc = SpringContextHolder.getApplicationContext()
-                    .getBean(ObservationMaskingService.class);
-            svc.maskObservations(memory.getMessages());
-        } catch (Exception e) {
-            log.debug("[ObservationMasking] skipped: {}", e.getMessage());
-        }
-    }
-
     protected void compressMemoryIfNeeded() {
         if (llm == null || llm.getMaxInputTokens() == null || llm.getMaxInputTokens() <= 0) {
             return;
         }
         GenieConfig config = SpringContextHolder.getApplicationContext().getBean(GenieConfig.class);
-
-        // v7 P3：offload-L3 开启时走新三级压缩，skip 旧 ContextCompressionService
-        if (config.isMemoryOffloadL3Active()) {
-            compressWithOffloadL3(config);
-            return;
-        }
-
         if (!config.isContextCompressionEnabled()) {
             return;
         }
-        boolean exceeded = llm.getTokenCounter().exceedsThreshold(
+        AtomicCompactor compactor = SpringContextHolder.getApplicationContext().getBean(AtomicCompactor.class);
+        boolean exceeded = compactor.shouldCompact(
+                llm.getTokenCounter(),
+                getSystemPrompt(),
+                availableTools,
                 memory.getMessages(),
+                getNextStepPrompt(),
                 llm.getMaxInputTokens(),
                 config.getContextCompressionThreshold()
         );
         if (!exceeded) {
             return;
         }
-        log.info("[ContextCompression] token budget exceeded, compressing memory for agent={} requestId={}",
+        log.info("[AtomicCompactor] full token budget exceeded, compacting memory for agent={} requestId={}",
                 getName(), context != null ? context.getRequestId() : "?");
-        ContextCompressionService svc = SpringContextHolder.getApplicationContext()
-                .getBean(ContextCompressionService.class);
-        List<Message> compressed = svc.compress(
+        List<Message> compacted = compactor.compact(
                 memory.getMessages(),
                 llm,
                 context,
@@ -381,29 +362,7 @@ public abstract class BaseAgent {
                 config.getContextCompressionPrompt()
         );
         memory.getMessages().clear();
-        memory.addMessages(compressed);
-    }
-
-    /**
-     * v7 P3：offload-L3 三级压缩链路（对齐后端 llm-input-l3.ts）。
-     *
-     * 触发时机与旧链路一致（每轮循环入口），但决策改为：
-     * fast-path heuristic 跳过 → 精确计数 → mild（score 级联替换 tool_result）→
-     * aggressive（头删 + history mmd 补偿）→ emergency（头删 + 尾删 + 截断）。
-     */
-    private void compressWithOffloadL3(GenieConfig config) {
-        try {
-            com.jd.genie.agent.memory.offload.OffloadL3Compressor l3 = SpringContextHolder
-                    .getApplicationContext().getBean(com.jd.genie.agent.memory.offload.OffloadL3Compressor.class);
-            String workspaceId = context != null ? context.getSessionId() : null;
-            if (workspaceId == null || workspaceId.isEmpty()) {
-                return;
-            }
-            l3.checkAndCompress(memory.getMessages(), llm.getMaxInputTokens(),
-                    workspaceId, config.getMemoryOffloadAgentName());
-        } catch (Exception e) {
-            log.debug("[OffloadL3] compress skipped: {}", e.getMessage());
-        }
+        memory.addMessages(compacted);
     }
 
     protected void addNextStepToMemory(String nextStepContent) {
