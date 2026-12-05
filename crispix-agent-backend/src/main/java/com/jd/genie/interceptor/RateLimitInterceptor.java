@@ -2,7 +2,7 @@ package com.jd.genie.interceptor;
 
 import com.jd.genie.annotation.RateLimit;
 import com.jd.genie.common.ErrorCode;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.util.IpUtil;
 import com.jd.genie.util.RateLimitUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,7 +54,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             response.setHeader("X-RateLimit-Remaining", String.valueOf(remainingRequests));
             response.setHeader("X-RateLimit-Reset", String.valueOf(remainingTime));
             
-            throw new BesinessException(ErrorCode.TOO_MANY_REQUEST, rateLimit.message());
+            throw new BusinessException(ErrorCode.TOO_MANY_REQUEST, rateLimit.message());
         }
         
         return true;

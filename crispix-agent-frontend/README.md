@@ -35,26 +35,26 @@ Crispix 基于京东开源智能体二次开发。前端承载两条互不调用
 
 ## 界面
 
-截图来自 [作品集/作品集图片](../作品集/作品集图片)。
+截图位于 [docs/assets](../docs/assets)。
 
 <table>
   <tr>
     <td width="50%">
-      <img src="../作品集/作品集图片/屏幕截图%202026-11-22%20121830.png" alt="首页" />
+      <img src="../docs/assets/home.png" alt="首页" />
       <br /><sub>首页 <code>/zh</code></sub>
     </td>
     <td width="50%">
-      <img src="../作品集/作品集图片/屏幕截图%202026-11-22%20121853.png" alt="智能体入口" />
+      <img src="../docs/assets/agent-chat.png" alt="智能体入口" />
       <br /><sub>智能体入口 <code>/zh/agent</code></sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="../作品集/作品集图片/屏幕截图%202026-01-24%20175741.png" alt="智能体对话页" />
+      <img src="../docs/assets/chat-edit.png" alt="智能体对话页" />
       <br /><sub>对话页 <code>/project</code></sub>
     </td>
     <td width="50%">
-      <img src="../作品集/作品集图片/屏幕截图%202026-03-03%20032818.png" alt="超清增强工具页" />
+      <img src="../docs/assets/upscale-tool.png" alt="超清增强工具页" />
       <br /><sub>工具页 <code>/zh/tool/seedvr2</code></sub>
     </td>
   </tr>
@@ -218,6 +218,6 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 - [仓库说明](../README.md)
 - [后端](../crispix-agent-backend/README.md)
-- [智能体产品文档](../作品集/Crispix-Agent智能体产品文档.md)
+- [智能体产品文档](../docs/agent-architecture.md)
 
 上游 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 使用 Apache-2.0。本仓库的改动按 [MIT](https://opensource.org/licenses/MIT) 发布。

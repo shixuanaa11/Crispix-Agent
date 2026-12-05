@@ -6,7 +6,7 @@ import com.jd.genie.data.Service.ConversationService;
 import com.jd.genie.data.entity.Conversation;
 import com.jd.genie.data.vo.AppListItemVo;
 import com.jd.genie.data.vo.PageResult;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
@@ -78,7 +78,7 @@ public class ConversationServiceImpl extends ServiceImpl<ConversationMapper, Con
                 .build();
         boolean save = this.save(conversation);
         if (!save){
-            throw new BesinessException(ErrorCode.OPERATION_ERROR,"项目数据层创建失败");
+            throw new BusinessException(ErrorCode.OPERATION_ERROR,"项目数据层创建失败");
         }
         log.info("用户新建项目成功，id为：{},用户:{},问题:{},上传附件fileIds:{}",conversationId, userId, query, fileIds);
         return conversationId;

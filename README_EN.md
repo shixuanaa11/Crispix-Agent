@@ -28,7 +28,7 @@
 - **Two-Stage Context Window Management**: Dual-layer token accounting with **Observation Masking** (folding older tool outputs) and **75% threshold automatic context compression** to keep long visual sessions stable.
 - **Redis L1 + MySQL L2 Cross-Session Memory**: Extracts and persists user preferences with three-tier injection (`full / partial / forced`) for low-latency personalized workflows.
 - **Runtime Pluggable Skill System**: Two-layer architecture (`skills/general` + `skills/selectable`) with built-in domain skills including `baoyu-xhs-images` (social content carousels), `brand-visual-keeper` (brand consistency), and `competitor-snapshot` (competitor visual breakdown).
-- **Unified Open-Source / Commercial Auth Switch**: Retains the full commercial phone/SMS + Access/Refresh JWT + membership system, while allowing a one-flag switch to open-source zero-login mode via `crispix.auth.mode=opensource` (backend) and `NEXT_PUBLIC_AUTH_MODE=opensource` (frontend) without deleting any auth code.
+- **Zero-Cloud & Zero-Login Open-Source Defaults**: Retains full commercial phone/SMS + JWT + membership + Tencent COS support, while defaulting to `crispix.auth.mode=opensource` (zero-login) and `crispix.storage.mode=local` (local disk image storage) in `application.yml.example` so anyone can run locally without cloud accounts.
 
 ## Architecture
 
@@ -69,15 +69,21 @@ flowchart LR
 ### Prerequisites
 - JDK 17+, Maven 3.8+, Node.js 20.9+, MySQL 8+, Redis 6+ (Python 3.11+ optional for `crispix-tool`)
 
-### 1. Database
-Create a MySQL database named `crispix_agent` and run `crispix-agent-backend/sql/create_table.sql`.
+### 1. Start Dependencies (MySQL + Redis)
+Use the root `docker-compose.yml` to start MySQL 8 and Redis 7 (automatically imports `crispix-agent-backend/sql/schema.sql`):
+```bash
+docker compose up -d
+# Optional: include pgvector for long-term vector memory
+# docker compose --profile pgvector up -d
+```
+> If using an existing MySQL instance, create `crispix_agent` and run `crispix-agent-backend/sql/schema.sql`.
 
 ### 2. Backend
 ```bash
 cd crispix-agent-backend
 cp src/main/resources/application.yml.example src/main/resources/application.yml
-# Fill in your MySQL, Redis, and LLM API keys
-# Note: crispix.auth.mode is set to opensource by default in the example template for zero-login local demos (set to commercial for production auth)
+# Fill in your LLM_API_KEY (static prompts are imported automatically from application-prompts.yml)
+# Defaults: crispix.auth.mode=opensource (zero-login) & crispix.storage.mode=local (no Tencent COS needed)
 mvn clean package -DskipTests
 java -jar target/crispix-agent-backend-0.0.1-SNAPSHOT.jar
 ```

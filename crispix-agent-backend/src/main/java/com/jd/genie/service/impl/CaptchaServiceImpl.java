@@ -5,7 +5,7 @@ import cn.hutool.captcha.LineCaptcha;
 import cn.hutool.captcha.generator.RandomGenerator;
 import cn.hutool.core.util.IdUtil;
 import com.jd.genie.common.ErrorCode;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.vo.CaptchaVo;
 import com.jd.genie.service.CaptchaService;
 import lombok.extern.slf4j.Slf4j;
@@ -99,7 +99,7 @@ public class CaptchaServiceImpl implements CaptchaService {
             return Base64.getEncoder().encodeToString(imageBytes);
         } catch (Exception e) {
             log.error("图片Base64转换失败", e);
-            throw new BesinessException(ErrorCode.SYSTEM_ERROR, "验证码生成失败");
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "验证码生成失败");
         }
     }
 }

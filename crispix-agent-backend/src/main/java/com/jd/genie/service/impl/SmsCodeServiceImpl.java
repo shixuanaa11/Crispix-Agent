@@ -1,7 +1,7 @@
 package com.jd.genie.service.impl;
 
 import com.jd.genie.common.ErrorCode;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.manager.SmsManager;
 import com.jd.genie.service.CaptchaService;
 import com.jd.genie.service.SmsCodeService;
@@ -47,14 +47,14 @@ public class SmsCodeServiceImpl implements SmsCodeService {
         
         // 2. 验证图形验证码（必须先通过图形验证码）
         if (!captchaService.verifyCaptcha(captchaId, captchaCode)) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, 
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, 
                 "图形验证码错误或已过期，请刷新后重试");
         }
         
         // 3. 检查发送频率（1分钟内只能发送1次）
         String rateLimitKey = "sms_send:" + phone;
         if (!rateLimitUtil.allowRequest(rateLimitKey, 1, 60)) {
-            throw new BesinessException(ErrorCode.TOO_MANY_REQUEST, 
+            throw new BusinessException(ErrorCode.TOO_MANY_REQUEST, 
                 "验证码发送过于频繁，请1分钟后再试");
         }
         
@@ -64,7 +64,7 @@ public class SmsCodeServiceImpl implements SmsCodeService {
         int todayCount = countStr == null ? 0 : Integer.parseInt(countStr);
         
         if (todayCount >= MAX_SEND_PER_DAY) {
-            throw new BesinessException(ErrorCode.TOO_MANY_REQUEST, 
+            throw new BusinessException(ErrorCode.TOO_MANY_REQUEST, 
                 "今日验证码发送次数已达上限，请明天再试");
         }
         
@@ -86,7 +86,7 @@ public class SmsCodeServiceImpl implements SmsCodeService {
         } catch (TencentCloudSDKException e) {
             log.error("验证码发送失败: phone={}, err={}", phone, e.getMessage(), e);
             redisTemplate.delete(codeKey);
-            throw new BesinessException(ErrorCode.API_ERROR, "验证码发送失败，请稍后重试");
+            throw new BusinessException(ErrorCode.API_ERROR, "验证码发送失败，请稍后重试");
         }
     }
     
@@ -133,7 +133,7 @@ public class SmsCodeServiceImpl implements SmsCodeService {
      */
     private void validatePhone(String phone) {
         if (phone == null || !phone.matches("^1[3-9]\\d{9}$")) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "手机号格式不正确");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "手机号格式不正确");
         }
     }
     

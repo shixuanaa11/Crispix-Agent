@@ -7,7 +7,7 @@ import com.jd.genie.data.Service.*;
 import com.jd.genie.data.Service.MessageSkillService;
 import com.jd.genie.data.entity.*;
 import com.jd.genie.data.entity.MessageSkill;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.req.AgentRequest;
 import com.jd.genie.model.response.AgentResponse;
 import com.jd.genie.service.MessagePersistenceService;
@@ -96,7 +96,7 @@ public class MessagePersistenceServiceImpl implements MessagePersistenceService 
             boolean save = chatMessageService.save(cm);
             if (!save){
                 log.error("会话消息保存失败，失败的消息类型：{}，消息id:{},会话id:{}",messageType,messageId,sessionId);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
+                throw new BusinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
             }
             log.info("会话消息成功入库，消息类型:{}，消息id:{},会话id:{}",messageType,messageId,sessionId);
 
@@ -117,7 +117,7 @@ public class MessagePersistenceServiceImpl implements MessagePersistenceService 
                     log.info("plan_thought消息成功入库");
                 } catch (Exception ex) {
                     log.error("plan_thought消息保存失败，失败的消息类型：{}，消息id:{},会话id:{}",messageType,messageId,sessionId);
-                    throw new BesinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
                 }
             
                 break;
@@ -143,7 +143,7 @@ public class MessagePersistenceServiceImpl implements MessagePersistenceService 
                     log.info("plan消息成功入库");
                 } catch (Exception ex) {
                     log.error("plan消息保存失败，失败的消息类型：{}，消息id:{},会话id:{}",messageType,messageId,sessionId);
-                    throw new BesinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
                 }
 
                 break;
@@ -161,7 +161,7 @@ public class MessagePersistenceServiceImpl implements MessagePersistenceService 
                     log.info("task消息成功入库");
                 } catch (Exception ex) {
                     log.error("task消息保存失败，失败的消息类型：{}，消息id:{},会话id:{}",messageType,messageId,sessionId);
-                    throw new BesinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
                 }
                  
                 break;
@@ -183,7 +183,7 @@ public class MessagePersistenceServiceImpl implements MessagePersistenceService 
                     log.info("task_summary消息成功入库");
                 } catch (Exception ex) {
                     log.error("task_summary消息保存失败，失败的消息类型：{}，消息id:{},会话id:{}",messageType,messageId,sessionId);
-                    throw new BesinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR,"消息保存到数据库失败");
                 }
                  
                 break;

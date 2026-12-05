@@ -9,7 +9,7 @@ import com.jd.genie.data.entity.Picture;
 import com.jd.genie.data.entity.ToolHistory;
 import com.jd.genie.data.entity.UsageRecord;
 import com.jd.genie.data.vo.PageResult;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.manager.ReplicateManager;
 import com.jd.genie.manager.WaveSpeedManager;
 import com.jd.genie.model.req.replicate.*;
@@ -777,11 +777,11 @@ public class ToolServiceImpl implements ToolService {
     private SeedVrReq buildSeedVrReqFromSeedVr2Request(SeedVr2Request request) {
         String fileId = request.getFileId();
         if (fileId == null || fileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         Picture picture = pictureService.getById(fileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
         }
         SeedVrReq req = new SeedVrReq();
         req.setImage(picture.getUrl());
@@ -1012,11 +1012,11 @@ public class ToolServiceImpl implements ToolService {
 
         String fileId = request.getFileId();
         if (fileId == null || fileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         Picture picture = pictureService.getById(fileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
         }
         List<String> imageList = new ArrayList<>();
         imageList.add(picture.getUrl());
@@ -1080,12 +1080,12 @@ public class ToolServiceImpl implements ToolService {
         // 处理 image：如果是 fileId，转换为 URL
         String fileId = request.getFileId();
         if (fileId == null || fileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         // image 应该是 fileId，查询数据库转换为 URL
         Picture picture = pictureService.getById(fileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
         }
 
         input.setImage(picture.getUrl());
@@ -1104,12 +1104,12 @@ public class ToolServiceImpl implements ToolService {
         // 处理 image：如果是 fileId，转换为 URL
         String fileId = request.getFileId();
         if (fileId == null || fileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         // image 应该是 fileId，查询数据库转换为 URL
         Picture picture = pictureService.getById(fileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
         }
         input.setImage(picture.getUrl());
         if (request.getNumLayers() != null) {
@@ -1139,12 +1139,12 @@ public class ToolServiceImpl implements ToolService {
         // 处理 image：如果是 fileId，转换为 URL
         String fileId = request.getFileId();
         if (fileId == null || fileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         // image 应该是 fileId，查询数据库转换为 URL
         Picture picture = pictureService.getById(fileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
         }
         // 查询出图片构造图片数组
         List<String> imageList = new ArrayList<>();
@@ -1180,7 +1180,7 @@ public class ToolServiceImpl implements ToolService {
 
         String location = request.getLocation();
         if (location == null || location.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少地点描述（location）");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少地点描述（location）");
         }
         String prompt = FLOATING_ISLAND_3D_MODEL_PROMPT.replace("${location}", location);
         if(request.getExtraDescription() != null && !request.getExtraDescription().trim().isEmpty()) {
@@ -1211,11 +1211,11 @@ public class ToolServiceImpl implements ToolService {
 
         String fileId = request.getFileId();
         if (fileId == null || fileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         Picture picture = pictureService.getById(fileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + fileId);
         }
         List<String> imageList = new ArrayList<>();
         imageList.add(picture.getUrl());
@@ -1239,7 +1239,7 @@ public class ToolServiceImpl implements ToolService {
 
     /**
      * 从异常中提取可展示的失败信息，避免 null 或空串写入任务记录。
-     * 优先使用 getMessage()；若为空且为 BesinessException 则用 description；否则兜底「操作失败」。
+     * 优先使用 getMessage()；若为空且为 BusinessException 则用 description；否则兜底「操作失败」。
      */
     private String getErrorMessage(Exception e) {
         if (e == null) {
@@ -1249,8 +1249,8 @@ public class ToolServiceImpl implements ToolService {
         if (msg != null && !msg.isEmpty()) {
             return msg;
         }
-        if (e instanceof BesinessException) {
-            String desc = ((BesinessException) e).getDescription();
+        if (e instanceof BusinessException) {
+            String desc = ((BusinessException) e).getDescription();
             if (desc != null && !desc.isEmpty()) {
                 return desc;
             }
@@ -1427,7 +1427,7 @@ public class ToolServiceImpl implements ToolService {
         ToolHistory toolHistory = toolHistoryService.getByTaskId(taskId);
         
         if (toolHistory == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "任务不存在");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "任务不存在");
         }
         
         ToolEnum toolEnum = ToolEnum.fromToolId(toolHistory.getToolId());

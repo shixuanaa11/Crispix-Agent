@@ -6,6 +6,7 @@ import com.jd.genie.interceptor.RateLimitInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
@@ -22,6 +23,19 @@ public class WebConfig implements WebMvcConfigurer {
     
     @Autowired
     private PermissionInterceptor permissionInterceptor;
+
+    @Autowired
+    private StorageProperties storageProperties;
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        String location = storageProperties.resolveLocalRoot().toUri().toString();
+        if (!location.endsWith("/")) {
+            location = location + "/";
+        }
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations(location);
+    }
     
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -38,6 +52,7 @@ public class WebConfig implements WebMvcConfigurer {
                     "/web/health",
                     "/agent/selectable-tools",
                     "/upload/image/webp",
+                    "/uploads/**",
                     "/AutoAgent",
                     "/swagger-ui/**", 
                     "/v3/api-docs/**", 
@@ -58,6 +73,7 @@ public class WebConfig implements WebMvcConfigurer {
                     "/web/health",
                     "/agent/selectable-tools",
                     "/upload/image/webp",
+                    "/uploads/**",
                     "/AutoAgent",
                     "/swagger-ui/**", 
                     "/v3/api-docs/**", 

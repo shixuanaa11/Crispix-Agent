@@ -7,7 +7,7 @@ import com.jd.genie.common.ResultUtils;
 import com.jd.genie.data.entity.User;
 import com.jd.genie.data.Service.LoginLogService;
 import com.jd.genie.data.Service.UserService;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.enums.MemberLevel;
 import com.jd.genie.model.enums.UserRole;
 import com.jd.genie.model.req.LoginByPhoneReq;
@@ -82,7 +82,7 @@ public class AuthController {
             // 1. 验证短信验证码
             if (!smsCodeService.verifyCode(req.getPhone(), req.getCode())) {
                 loginLogService.recordLogin(null, req.getPhone(), 1, request, false, "验证码错误");
-                throw new BesinessException(ErrorCode.PARAMS_ERROR, "验证码错误或已过期");
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "验证码错误或已过期");
             }
             
             // 2. 获取或创建用户（默认普通用户）
@@ -91,7 +91,7 @@ public class AuthController {
             // 3. 检查用户状态
             if (user.getStatus() == 0) {
                 loginLogService.recordLogin(user.getUserId(), req.getPhone(), 1, request, false, "账号已禁用");
-                throw new BesinessException(ErrorCode.ACCOUNT_FORBIDDEN, "账号已被禁用");
+                throw new BusinessException(ErrorCode.ACCOUNT_FORBIDDEN, "账号已被禁用");
             }
             
             // 4. 获取会员信息
@@ -113,7 +113,7 @@ public class AuthController {
             
             return ResultUtils.success(loginVo);
             
-        } catch (BesinessException e) {
+        } catch (BusinessException e) {
             loginLogService.recordLogin(null, req.getPhone(), 1, request, false, e.getMessage());
             throw e;
         }
@@ -131,12 +131,12 @@ public class AuthController {
             // 2. 重新获取用户信息
             User user = userService.getById(userId);
             if (user == null) {
-                throw new BesinessException(ErrorCode.NO_LOGIN, "用户不存在");
+                throw new BusinessException(ErrorCode.NO_LOGIN, "用户不存在");
             }
             
             // 3. 检查用户状态
             if (user.getStatus() == 0) {
-                throw new BesinessException(ErrorCode.ACCOUNT_FORBIDDEN, "账号已被禁用");
+                throw new BusinessException(ErrorCode.ACCOUNT_FORBIDDEN, "账号已被禁用");
             }
             
             // 4. 获取用户角色和会员信息
@@ -152,7 +152,7 @@ public class AuthController {
             
             return ResultUtils.success(loginVo);
         } catch (RuntimeException e) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, e.getMessage());
+            throw new BusinessException(ErrorCode.NO_LOGIN, e.getMessage());
         }
     }
     

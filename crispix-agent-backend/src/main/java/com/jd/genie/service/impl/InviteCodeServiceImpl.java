@@ -7,7 +7,7 @@ import com.jd.genie.data.entity.InviteCode;
 import com.jd.genie.data.entity.User;
 import com.jd.genie.data.entity.UserMember;
 import com.jd.genie.data.vo.PageResult;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.data.mapper.InviteCodeMapper;
 import com.jd.genie.model.enums.InviteCodeStatus;
 import com.jd.genie.model.enums.MemberLevel;
@@ -44,7 +44,7 @@ public class InviteCodeServiceImpl extends ServiceImpl<InviteCodeMapper, InviteC
     public List<String> generateInviteCodes(GenerateInviteCodeReq req, String adminUserId) {
         int count = req.getCount() == null || req.getCount() <= 0 ? 1 : req.getCount();
         if (count > 100) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "一次最多生成100个邀请码");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "一次最多生成100个邀请码");
         }
         
         LocalDateTime expireAt = null;
@@ -93,7 +93,7 @@ public class InviteCodeServiceImpl extends ServiceImpl<InviteCodeMapper, InviteC
     @Transactional(rollbackFor = Exception.class)
     public boolean activateInviteCode(ActivateInviteCodeReq req, String userId) {
         if (req.getCode() == null || req.getCode().trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "邀请码不能为空");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "邀请码不能为空");
         }
         
         String code = req.getCode().trim().toUpperCase();
@@ -101,30 +101,30 @@ public class InviteCodeServiceImpl extends ServiceImpl<InviteCodeMapper, InviteC
         // 1. 查询邀请码
         InviteCode inviteCode = getByCode(code);
         if (inviteCode == null) {
-            throw new BesinessException(ErrorCode.INVITE_CODE_INVALID, "邀请码不存在");
+            throw new BusinessException(ErrorCode.INVITE_CODE_INVALID, "邀请码不存在");
         }
         
         // 2. 检查是否已使用
         if (InviteCodeStatus.USED.getCode().equals(inviteCode.getStatus())) {
-            throw new BesinessException(ErrorCode.INVITE_CODE_ALREADY_USED, "该邀请码已被使用");
+            throw new BusinessException(ErrorCode.INVITE_CODE_ALREADY_USED, "该邀请码已被使用");
         }
         
         // 3. 检查是否过期
         if (inviteCode.getExpireAt() != null && inviteCode.getExpireAt().isBefore(LocalDateTime.now())) {
-            throw new BesinessException(ErrorCode.INVITE_CODE_INVALID, "邀请码已过期");
+            throw new BusinessException(ErrorCode.INVITE_CODE_INVALID, "邀请码已过期");
         }
         
         // 4. 检查用户是否存在
         User user = userService.getById(userId);
         if (user == null) {
-            throw new BesinessException(ErrorCode.NULL_ERROR, "用户不存在");
+            throw new BusinessException(ErrorCode.NULL_ERROR, "用户不存在");
         }
 
         // 5. 检查用户是否已是未过期会员（已是会员则不允许重复激活）
         UserMember existingMember = userMemberService.getByUserId(userId);
         if (existingMember != null) {
             if (existingMember.getMemberExpireAt() == null || existingMember.getMemberExpireAt().isAfter(LocalDateTime.now())) {
-                throw new BesinessException(ErrorCode.PARAMS_ERROR, "您已经是会员，无需重复激活");
+                throw new BusinessException(ErrorCode.PARAMS_ERROR, "您已经是会员，无需重复激活");
             }
         }
 

@@ -6,7 +6,7 @@ import com.jd.genie.common.BaseResponse;
 import com.jd.genie.common.ErrorCode;
 import com.jd.genie.common.ResultUtils;
 import com.jd.genie.data.vo.PageResult;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.req.ToolExecuteRequest;
 import com.jd.genie.model.req.ToolHistoryQueryRequest;
 import com.jd.genie.model.req.UsageRecordQueryRequest;
@@ -52,7 +52,7 @@ public class ToolController {
         // 获取当前登录用户ID
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         
         ToolExecuteResponse response = toolService.executeRecraftCrispUpscale(request, userId);
@@ -71,7 +71,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         ToolExecuteResponse response = toolService.executeSeedVr2(request, userId);
         return ResultUtils.success(response);
@@ -90,7 +90,7 @@ public class ToolController {
         // 获取当前登录用户ID
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         ToolExecuteResponse response = toolService.executeQwenImageLayered(request, userId);
         return ResultUtils.success(response);
@@ -109,7 +109,7 @@ public class ToolController {
         // 获取当前登录用户ID
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         
         ToolExecuteResponse response = toolService.executeProductRefinement(request, userId);
@@ -128,7 +128,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         ToolExecuteResponse response = toolService.executeCharacterSettingSheet(request, userId);
         return ResultUtils.success(response);
@@ -146,7 +146,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         ToolExecuteResponse response = toolService.executeFloatingIsland3DModel(request, userId);
         return ResultUtils.success(response);
@@ -164,7 +164,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         ToolExecuteResponse response = toolService.executeChristmasOrnament3DCharacter(request, userId);
         return ResultUtils.success(response);
@@ -182,7 +182,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         ToolExecuteResponse response = toolService.executeCharacterToFigurine(request, userId);
         return ResultUtils.success(response);
@@ -200,7 +200,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         return ResultUtils.success(toolService.executeEcommercePromotionPoster(request, userId));
     }
@@ -217,7 +217,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         return ResultUtils.success(toolService.executeProductDetailImage(request, userId));
     }
@@ -234,7 +234,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         return ResultUtils.success(toolService.executeEcommerceSceneImage(request, userId));
     }
@@ -251,7 +251,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         return ResultUtils.success(toolService.executeEmojiSticker(request, userId));
     }
@@ -272,7 +272,7 @@ public class ToolController {
             HttpServletRequest httpRequest) {
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         ToolHistoryQueryRequest request = ToolHistoryQueryRequest.builder()
                 .toolId(toolId)
@@ -309,7 +309,7 @@ public class ToolController {
         // 获取当前登录用户ID
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         
         // 设置用户ID
@@ -330,7 +330,7 @@ public class ToolController {
         // 获取当前登录用户ID
         String userId = (String) httpRequest.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         
         // 设置用户ID

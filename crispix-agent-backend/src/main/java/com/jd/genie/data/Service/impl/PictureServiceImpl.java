@@ -2,7 +2,7 @@ package com.jd.genie.data.Service.impl;
 
 import com.jd.genie.common.ErrorCode;
 import com.jd.genie.data.entity.Picture;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.manager.upload.FilePictureUploadTemplateImpl;
 import com.jd.genie.manager.upload.UrlPictureUploadTemplateImpl;
 import com.jd.genie.model.dto.Attachment;
@@ -62,7 +62,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>  imp
                 .build();
         boolean save = this.save(picture);
         if (!save){  // 修复逻辑错误：保存成功时save返回true
-            throw new BesinessException(ErrorCode.OPERATION_ERROR,"数据库保存失败");
+            throw new BusinessException(ErrorCode.OPERATION_ERROR,"数据库保存失败");
         }
         
 
@@ -163,14 +163,14 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>  imp
             return fileId;
         } catch (Exception e) {
             String detail;
-            if (e instanceof BesinessException be && be.getDescription() != null && !be.getDescription().isBlank()) {
+            if (e instanceof BusinessException be && be.getDescription() != null && !be.getDescription().isBlank()) {
                 detail = be.getDescription();
             } else {
                 detail = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             }
             String failMessage = "图片转换失败: " + detail;
             log.error("图片转换失败，外部URL: {}，原因: {}", imageUrl, detail, e);
-            throw new BesinessException(failMessage, ErrorCode.OPERATION_ERROR.getCode(), detail);
+            throw new BusinessException(failMessage, ErrorCode.OPERATION_ERROR.getCode(), detail);
         }
     }
 

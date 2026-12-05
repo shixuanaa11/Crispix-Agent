@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 //    捕获运行时业务异常
 //    @ExceptionHandler(RuntimeException.class)：这是一个注解，用于指定这个方法处理RuntimeException类型的异常。当控制器中抛出RuntimeException时，Spring会自动调用这个方法来处理异常
-    @ExceptionHandler(BesinessException.class)
-    public BaseResponse<?> businessExceptionHandler(BesinessException e){
+    @ExceptionHandler(BusinessException.class)
+    public BaseResponse<?> businessExceptionHandler(BusinessException e){
         log.error("业务异常",e);
         return ResultUtils.error(e.getCode(),e.getDescription(), e.getMessage());
     }

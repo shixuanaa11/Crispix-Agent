@@ -4,7 +4,7 @@ import com.jd.genie.agent.stream.enums.AgentSessionRunStatus;
 import com.jd.genie.common.ErrorCode;
 import com.jd.genie.data.Service.MessageSessionService;
 import com.jd.genie.data.entity.MessageSession;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -28,14 +28,14 @@ public class MessageSessionRunCoordinator {
      * 新 query 前校验 conversation 是否空闲。
      *
      * @param conversationId 项目 ID（appId），可为 null（忽略）
-     * @throws BesinessException 存在 RUNNING 消息段时抛出 {@link ErrorCode#AGENT_SESSION_RUNNING}
+     * @throws BusinessException 存在 RUNNING 消息段时抛出 {@link ErrorCode#AGENT_SESSION_RUNNING}
      */
     public void assertConversationIdle(String conversationId) {
         if (conversationId == null || conversationId.isEmpty()) {
             return;
         }
         if (messageSessionService.existsRunningByConversationId(conversationId)) {
-            throw new BesinessException(ErrorCode.AGENT_SESSION_RUNNING);
+            throw new BusinessException(ErrorCode.AGENT_SESSION_RUNNING);
         }
     }
 

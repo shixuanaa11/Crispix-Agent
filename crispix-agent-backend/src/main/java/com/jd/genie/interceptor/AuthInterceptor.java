@@ -2,7 +2,7 @@ package com.jd.genie.interceptor;
 
 import com.jd.genie.common.ErrorCode;
 import com.jd.genie.config.AuthProperties;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.util.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -59,14 +59,14 @@ public class AuthInterceptor implements HandlerInterceptor {
         // 获取Token
         String token = request.getHeader("Authorization");
         if (token == null || !token.startsWith("Bearer ")) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
         
         token = token.substring(7);
         
         // 验证Token
         if (!jwtUtil.validateToken(token)) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "Token已过期，请重新登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "Token已过期，请重新登录");
         }
         
         // 将用户ID存入request

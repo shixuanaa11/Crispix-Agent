@@ -3,7 +3,7 @@ package com.jd.genie.agent.util;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.response.replicate.NanoBananaProResponse;
 import com.jd.genie.model.response.replicate.SeedDreamResponse;
 import com.jd.genie.model.response.wavespeed.GptImage2Response;
@@ -119,12 +119,12 @@ public final class RelayErrorUtil {
         return "code=" + response.getCode();
     }
 
-    /** 从异常提取中转站错误（优先 BesinessException.description） */
+    /** 从异常提取中转站错误（优先 BusinessException.description） */
     public static String fromException(Throwable e) {
         if (e == null) {
             return "未知错误";
         }
-        if (e instanceof BesinessException be) {
+        if (e instanceof BusinessException be) {
             if (StrUtil.isNotBlank(be.getDescription())) {
                 return truncate(be.getDescription());
             }

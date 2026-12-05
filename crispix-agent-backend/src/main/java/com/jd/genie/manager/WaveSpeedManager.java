@@ -4,7 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.jd.genie.common.ErrorCode;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.req.wavespeed.GptImage2Req;
 import com.jd.genie.model.req.wavespeed.NanoBananaProReq;
 import com.jd.genie.model.req.wavespeed.SeedVrReq;
@@ -103,7 +103,7 @@ public class WaveSpeedManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -116,12 +116,12 @@ public class WaveSpeedManager {
 
             if (result == null || !result.isSuccess()) {
                 log.error("seedVR2 图像超分失败：{}", errMsg);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, "seedVR2 图像超分增强失败: " + errMsg);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, "seedVR2 图像超分增强失败: " + errMsg);
             }
             return result;
         } catch (IOException e) {
             log.error("seedVR2 图像超分网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "seedVR2 图像超分增强失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "seedVR2 图像超分增强失败: " + e.getMessage());
         }
     }
     //  -------------------------  Nanobanana 2(和nanoBanana pro同参数)----------------------------
@@ -142,7 +142,7 @@ public class WaveSpeedManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("nanobanana Pro图像编辑请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -153,12 +153,12 @@ public class WaveSpeedManager {
 
             if (result == null || !result.isSuccess()) {
                 log.error("nano banana 2 图像编辑失败：{}", errMsg);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, "nano banana 2 图像编辑失败: " + errMsg);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, "nano banana 2 图像编辑失败: " + errMsg);
             }
             return result;
         } catch (IOException e) {
             log.error("网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "nanobanana Pro图像编辑失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "nanobanana Pro图像编辑失败: " + e.getMessage());
         }
     }
 
@@ -180,7 +180,7 @@ public class WaveSpeedManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("gpt-image-2 文生图请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -191,12 +191,12 @@ public class WaveSpeedManager {
 
             if (result == null || !result.isSuccess()) {
                 log.error("gpt-image-2 文生图失败：{}", errMsg);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 文生图失败: " + errMsg);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 文生图失败: " + errMsg);
             }
             return result;
         } catch (IOException e) {
             log.error("gpt-image-2 文生图网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 文生图失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 文生图失败: " + e.getMessage());
         }
     }
 
@@ -218,7 +218,7 @@ public class WaveSpeedManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("gpt-image-2 edit 请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -229,12 +229,12 @@ public class WaveSpeedManager {
 
             if (result == null || !result.isSuccess()) {
                 log.error("gpt-image-2 edit 失败：{}", errMsg);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 edit 失败: " + errMsg);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 edit 失败: " + errMsg);
             }
             return result;
         } catch (IOException e) {
             log.error("gpt-image-2 edit 网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 edit 失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 edit 失败: " + e.getMessage());
         }
     }
 

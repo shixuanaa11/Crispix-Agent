@@ -27,7 +27,7 @@ public class ThrowUtils {
      * @param errorCode 错误码
      */
     public static void throwIf(boolean condition, ErrorCode errorCode) {
-        throwIf(condition, new BesinessException(errorCode));
+        throwIf(condition, new BusinessException(errorCode));
     }
 
     /**
@@ -38,7 +38,7 @@ public class ThrowUtils {
      * @param message   错误信息
      */
     public static void throwIf(boolean condition, ErrorCode errorCode, String message) {
-        throwIf(condition, new BesinessException(errorCode, message));
+        throwIf(condition, new BusinessException(errorCode, message));
     }
 }
 

@@ -14,7 +14,7 @@
 | `crispix-agent-frontend/` | Web 前端应用 | Next.js 16、React 19、Ant Design 6、Tailwind CSS 4、Redux Toolkit | `:3000` |
 | `crispix-agent-backend/` | 核心后端与多智能体引擎 | Java 17、Spring Boot 3.2.2、MyBatis-Flex、MySQL 8、Redis 6 | `:8080` |
 | `crispix-tool/` | 搜索、抓取与沙箱网关（可选） | Python 3.11+、FastAPI | `:8000` |
-| `作品集/` | 产品文档、架构说明与评估报告 | Markdown（只读参考，不参与运行） | — |
+| `docs/` | 产品文档、架构说明、评估报告与截图资源 | Markdown / PNG（只读参考，不参与运行） | — |
 
 ### 两条独立业务线（严格保持边界）
 1. **智能体对话线**：`/zh/agent` → `/project?projectId=<id>` → 后端 `POST /web/api/v1/gpt/queryAgentStreamIncr`（SSE）与 `POST /AutoAgent`（ReAct / Plan-Solve）。
@@ -66,5 +66,5 @@
 ### 变更前/后自检清单
 - [ ] 是否破坏了 `opensource` / `commercial` 任一模式？
 - [ ] 是否误改或泄露了本地敏感配置文件？
-- [ ] 后端表结构变更是否同步更新了 `crispix-agent-backend/sql/create_table.sql`？
+- [ ] 后端表结构变更是否同步更新了 `crispix-agent-backend/sql/schema.sql`？
 - [ ] 注释与文档是否与最新代码逻辑一致，无残留注释掉的废代码？

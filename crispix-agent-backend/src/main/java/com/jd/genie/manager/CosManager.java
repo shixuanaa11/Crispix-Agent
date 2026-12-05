@@ -4,7 +4,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.RandomUtil;
 import com.jd.genie.config.CosClientConfig;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.common.ErrorCode;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.exception.CosClientException;
@@ -130,7 +130,7 @@ public class CosManager {
         try {
             cosClient.putObject(putObjectRequest);
         } catch (Exception e) {
-            throw new BesinessException(ErrorCode.SYSTEM_ERROR, "图片上传失败: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "图片上传失败: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
         }
         // 即时处理：访问此 URL 时数据万象实时返回 WebP，无需等待持久化
         String baseUrl = cosClientConfig.getHost() + "/" + sourceKey;

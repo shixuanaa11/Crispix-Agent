@@ -3,7 +3,7 @@ package com.jd.genie.manager.upload;
 import cn.hutool.core.io.FileUtil;
 
 import com.jd.genie.common.ErrorCode;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,7 +24,7 @@ public class FilePictureUploadTemplateImpl extends PictureUploadTemplate {
         long size = multipartFile.getSize();
         final long FIVE_M=1024 * 1024 * 20;
         if (size > FIVE_M) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR,"文件大小不能超过20M");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR,"文件大小不能超过20M");
         }
 //        校验文件后缀
         String suffix = FileUtil.getSuffix(multipartFile.getOriginalFilename());
@@ -32,7 +32,7 @@ public class FilePictureUploadTemplateImpl extends PictureUploadTemplate {
         final List<String> ALLOW_FORMAT_LIST = Arrays.asList("png", "jpg", "jpeg", "bmp", "gif","webp");
 
         if (!ALLOW_FORMAT_LIST.contains(suffix)) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR,"文件类型错误");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR,"文件类型错误");
         }
 
     }

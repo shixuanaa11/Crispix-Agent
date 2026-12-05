@@ -8,7 +8,7 @@ import cn.hutool.http.HttpUtil;
 import cn.hutool.http.Method;
 
 import com.jd.genie.common.ErrorCode;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.exception.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,7 +41,7 @@ public class UrlPictureUploadTemplateImpl extends PictureUploadTemplate {
 //            这里利用java自带的URL,new一个对象来校验,有问题就抛异常
             new URL(fileUrl);
         } catch (MalformedURLException e) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "文件地址格式错误");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件地址格式错误");
         }
 //        校验URL协议(如果不是以http或者https开头就有问题)
         ThrowUtils.throwIf(!fileUrl.startsWith("http://") && !fileUrl.startsWith("https://"), ErrorCode.PARAMS_ERROR, "仅支持 http 或 https 协议的文件地址");    // 3. 发送 HEAD 请求以验证文件是否存在
@@ -74,17 +74,17 @@ public class UrlPictureUploadTemplateImpl extends PictureUploadTemplate {
                     final long FIFTY_MB = 50 * 1024 * 1024L;
                     ThrowUtils.throwIf(contentLength > FIFTY_MB, ErrorCode.PARAMS_ERROR, "文件大小不能超过 50M");
                 } catch (NumberFormatException e) {
-                    throw new BesinessException(ErrorCode.PARAMS_ERROR, "文件大小格式错误");
+                    throw new BusinessException(ErrorCode.PARAMS_ERROR, "文件大小格式错误");
                 }
             }
-        } catch (BesinessException e) {
+        } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             if (cause instanceof SocketTimeoutException) {
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, "文件地址访问超时，请检查链接或稍后重试");
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, "文件地址访问超时，请检查链接或稍后重试");
             }
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "无法访问文件地址: " + (cause.getMessage() != null ? cause.getMessage() : "网络异常"));
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "无法访问文件地址: " + (cause.getMessage() != null ? cause.getMessage() : "网络异常"));
         }
     }
 
@@ -114,10 +114,10 @@ public class UrlPictureUploadTemplateImpl extends PictureUploadTemplate {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             if (cause instanceof SocketTimeoutException) {
                 log.warn("URL 文件下载超时, url={}, timeoutMs={}, costMs={}", fileUrl, timeoutMs, costMs);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, "文件下载超时，请稍后重试或更换图片地址");
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, "文件下载超时，请稍后重试或更换图片地址");
             }
             log.error("URL 文件下载失败, url={}, costMs={}", fileUrl, costMs, e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "文件下载失败: " + (cause.getMessage() != null ? cause.getMessage() : "网络异常"));
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "文件下载失败: " + (cause.getMessage() != null ? cause.getMessage() : "网络异常"));
         }
     }
 

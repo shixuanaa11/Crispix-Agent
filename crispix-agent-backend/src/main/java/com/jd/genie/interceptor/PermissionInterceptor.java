@@ -4,7 +4,7 @@ import com.jd.genie.annotation.RequireAdmin;
 import com.jd.genie.annotation.RequireMember;
 import com.jd.genie.common.ErrorCode;
 import com.jd.genie.config.AuthProperties;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.service.MemberService;
 import com.jd.genie.service.PermissionService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,14 +47,14 @@ public class PermissionInterceptor implements HandlerInterceptor {
         
         if (requireAdmin != null) {
             if (userId == null) {
-                throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+                throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
             } 
             
             // 检查是否是管理员
             if (!permissionService.isAdmin(userId)) {
                 log.warn("用户无管理员权限: userId={}, path={}", 
                     userId, request.getRequestURI());
-                throw new BesinessException(ErrorCode.NO_PERMISSION, 
+                throw new BusinessException(ErrorCode.NO_PERMISSION, 
                     "无权限访问，需要管理员权限");
             }
         }
@@ -65,14 +65,14 @@ public class PermissionInterceptor implements HandlerInterceptor {
         
         if (requireMember != null && authProperties.isAuthRequired()) {
             if (userId == null) {
-                throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+                throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
             }
             
             // 检查是否是会员
             if (!memberService.isMember(userId)) {
                 log.warn("用户无会员权限: userId={}, path={}", 
                     userId, request.getRequestURI());
-                throw new BesinessException(ErrorCode.NO_MEMBER, 
+                throw new BusinessException(ErrorCode.NO_MEMBER, 
                     "该功能需要会员权限，请先激活邀请码");
             }
         }

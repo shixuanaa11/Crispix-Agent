@@ -3,7 +3,7 @@ package com.jd.genie.service.impl;
 import com.jd.genie.common.ErrorCode;
 import com.jd.genie.data.Service.PictureService;
 import com.jd.genie.data.entity.Picture;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.manager.ReplicateManager;
 import com.jd.genie.model.req.replicate.NanoBanana2Req;
 import com.jd.genie.model.req.replicate.NanoBananaProReq;
@@ -71,11 +71,11 @@ public class ReplicateExecutor {
 
     private NanoBananaProReq buildBananaProReq(String imageFileId, String prompt, String outputFormat, String aspectRatio) {
         if (imageFileId == null || imageFileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         Picture picture = pictureService.getById(imageFileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + imageFileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + imageFileId);
         }
         NanoBananaProReq req = new NanoBananaProReq();
         NanoBananaProReq.Input input = new NanoBananaProReq.Input();
@@ -89,11 +89,11 @@ public class ReplicateExecutor {
 
     private NanoBanana2Req buildBanana2Req(String imageFileId, String prompt, String outputFormat, String aspectRatio) {
         if (imageFileId == null || imageFileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         Picture picture = pictureService.getById(imageFileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + imageFileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + imageFileId);
         }
         NanoBanana2Req req = new NanoBanana2Req();
         NanoBanana2Req.Input input = new NanoBanana2Req.Input();

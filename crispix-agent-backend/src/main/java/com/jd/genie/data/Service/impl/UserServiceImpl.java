@@ -7,7 +7,7 @@ import com.jd.genie.data.entity.User;
 import com.jd.genie.data.entity.UserMember;
 import com.jd.genie.data.mapper.UserMapper;
 import com.jd.genie.data.vo.PageResult;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.enums.MemberLevel;
 import com.jd.genie.model.enums.UserRole;
 import com.jd.genie.model.vo.UserAdminVo;
@@ -153,14 +153,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public void banUser(String userId) {
         if (userId == null || userId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "用户ID不能为空");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户ID不能为空");
         }
         User user = getById(userId);
         if (user == null) {
-            throw new BesinessException(ErrorCode.NULL_ERROR, "用户不存在");
+            throw new BusinessException(ErrorCode.NULL_ERROR, "用户不存在");
         }
         if (Integer.valueOf(0).equals(user.getStatus())) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "该用户已被封禁");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "该用户已被封禁");
         }
         user.setStatus(0);
         user.setUpdatedAt(LocalDateTime.now());
@@ -171,14 +171,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public void unbanUser(String userId) {
         if (userId == null || userId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "用户ID不能为空");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户ID不能为空");
         }
         User user = getById(userId);
         if (user == null) {
-            throw new BesinessException(ErrorCode.NULL_ERROR, "用户不存在");
+            throw new BusinessException(ErrorCode.NULL_ERROR, "用户不存在");
         }
         if (Integer.valueOf(1).equals(user.getStatus())) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "该用户未被封禁");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "该用户未被封禁");
         }
         user.setStatus(1);
         user.setUpdatedAt(LocalDateTime.now());

@@ -84,8 +84,9 @@ crispix-agent-backend/
 ├── skills/                    # general/ 与 selectable/
 ├── sql/                       # 建表脚本
 ├── pom.xml
-├── build.sh
-└── start.sh
+└── sql/
+    ├── schema.sql
+    └── migrations/
 ```
 
 Skill 约定见 [skills/README.md](skills/README.md)。
@@ -103,7 +104,7 @@ Skill 约定见 [skills/README.md](skills/README.md)。
 
 ```bash
 # 1. 建库并执行脚本
-mysql -u <user> -p <database> < sql/create_table.sql
+mysql -u <user> -p <database> < sql/schema.sql
 
 # 2. 复制配置模板，再填入数据库、Redis 和大模型密钥
 cp src/main/resources/application.yml.example src/main/resources/application.yml
@@ -113,7 +114,7 @@ mvn clean package -DskipTests
 java -jar target/crispix-agent-backend-0.0.1-SNAPSHOT.jar
 ```
 
-`build.sh` 会写入一份阿里云 Maven 镜像配置再打包。`start.sh` 按 `target/crispix-agent-backend` 的 classpath 布局启动，适合发布包，不适合刚打出来的单个 fat jar。
+推荐使用根目录的 `docker compose up -d` 一键启动 MySQL 与 Redis（自动初始化 `sql/schema.sql`），随后直接 `mvn clean package -DskipTests` 与 `java -jar` 启动后端。
 
 默认地址：
 
@@ -195,6 +196,6 @@ java -jar target/crispix-agent-backend-0.0.1-SNAPSHOT.jar
 
 - [仓库说明](../README.md)
 - [Skill 目录](skills/README.md)
-- [智能体产品文档](../作品集/Crispix-Agent智能体产品文档.md)
+- [智能体产品文档](../docs/agent-architecture.md)
 
 上游 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 使用 Apache-2.0。本仓库的改动按 [MIT](https://opensource.org/licenses/MIT) 发布。

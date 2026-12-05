@@ -1,0 +1,70 @@
+# =====================================================================
+# Crispix Agent — Minimal Docker Compose for Local Development
+#
+# Quick start (MySQL 8 + Redis 7, auto-initializes schema.sql):
+#   docker compose up -d
+#
+# Optional: also start PostgreSQL + pgvector for long-term vector memory:
+#   docker compose --profile pgvector up -d
+# =====================================================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: crispix-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-crispix_dev}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-crispix_agent}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - crispix_mysql_data:/var/lib/mysql
+      - ./crispix-agent-backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_PASSWORD:-crispix_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    container_name: crispix-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - crispix_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pgvector-memory:
+    image: pgvector/pgvector:pg16
+    container_name: crispix-pgvector
+    profiles: ["pgvector"]
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PGVECTOR_PASSWORD:-pgvector123}
+      POSTGRES_DB: memory_core
+    volumes:
+      - crispix_pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d memory_core"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  crispix_mysql_data:
+  crispix_redis_data:
+  crispix_pgvector_data:

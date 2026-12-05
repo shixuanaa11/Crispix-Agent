@@ -3,7 +3,7 @@ package com.jd.genie.service.impl;
 import com.jd.genie.common.ErrorCode;
 import com.jd.genie.data.Service.PictureService;
 import com.jd.genie.data.entity.Picture;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.manager.WaveSpeedManager;
 import com.jd.genie.model.req.wavespeed.NanoBananaProReq;
 import com.jd.genie.model.response.wavespeed.NanoBananaProResponse;
@@ -64,11 +64,11 @@ public class WaveSpeedExecutor {
     private NanoBananaProReq buildReq(String imageFileId, String prompt, String outputFormat,
                                       String aspectRatio) {
         if (imageFileId == null || imageFileId.trim().isEmpty()) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "缺少图片");
         }
         Picture picture = pictureService.getById(imageFileId);
         if (picture == null || picture.getUrl() == null) {
-            throw new BesinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + imageFileId);
+            throw new BusinessException(ErrorCode.PARAMS_ERROR, "图片不存在: " + imageFileId);
         }
         NanoBananaProReq req = new NanoBananaProReq();
         req.setPrompt(prompt);

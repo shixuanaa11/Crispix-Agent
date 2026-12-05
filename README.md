@@ -30,50 +30,50 @@ Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/
 - **两级上下文窗口管理**：内置双层 Token 计量，支持 **Observation Masking（旧工具结果折叠）** 与 **75% 阈值自动摘要压缩**，避免长对话爆窗。
 - **Redis L1 + MySQL L2 跨会话记忆**：支持用户偏好提取与三档（`full / partial / forced`）记忆注入，兼顾检索延迟与持久化。
 - **运行时可插拔 Skill 体系**：支持 `skills/general`（默认启用）与 `skills/selectable`（按需覆盖）两层结构，已内置 `baoyu-xhs-images`（小红书图文）、`brand-visual-keeper`（品牌视觉一致性）、`competitor-snapshot`（竞品视觉拆解）等业务 Skill。
-- **开源版 / 商业版统一鉴权切换**：完整保留商业版手机号/短信登录、JWT 双 Token 刷新、路由守卫与会员体系，同时通过后端 `crispix.auth.mode=opensource` 与前端 `NEXT_PUBLIC_AUTH_MODE=opensource` 一键切换为开源免登录模式，无需删改业务代码。
+- **开源版 / 商业版一键切换 + 零云依赖启动**：完整保留商业版手机号/短信登录、JWT、会员与腾讯云 COS；开源模板默认启用 `crispix.auth.mode=opensource`（免登录）与 `crispix.storage.mode=local`（本地磁盘图片存储），无需购买任何云服务即可本地跑通全链路。
 
 ## 界面预览
 
-截图来自 [作品集/作品集图片](作品集/作品集图片)。
+截图位于 [docs/assets](docs/assets)。
 
 <table>
   <tr>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-11-22%20121830.png" alt="首页：自主规划，智能创作" />
+      <img src="docs/assets/home.png" alt="首页：自主规划，智能创作" />
       <br /><sub>首页</sub>
     </td>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-03-21%20191735.png" alt="ReAct 与 Plan 双模式" />
+      <img src="docs/assets/react-plan.png" alt="ReAct 与 Plan 双模式" />
       <br /><sub>ReAct 与 Plan</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-11-22%20121853.png" alt="智能体对话入口" />
+      <img src="docs/assets/agent-chat.png" alt="智能体对话入口" />
       <br /><sub>智能体对话</sub>
     </td>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-01-24%20175741.png" alt="智能体把产品图改成动漫风格" />
+      <img src="docs/assets/chat-edit.png" alt="智能体把产品图改成动漫风格" />
       <br /><sub>对话改图</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-03-03%20033126.png" alt="工具箱列表" />
+      <img src="docs/assets/toolbox.png" alt="工具箱列表" />
       <br /><sub>工具箱</sub>
     </td>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-03-03%20032818.png" alt="超清增强工具页" />
+      <img src="docs/assets/upscale-tool.png" alt="超清增强工具页" />
       <br /><sub>超清增强</sub>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-03-03%20032715.png" alt="商品详情图生成结果" />
+      <img src="docs/assets/ecommerce-detail.png" alt="商品详情图生成结果" />
       <br /><sub>商品详情图</sub>
     </td>
     <td width="50%">
-      <img src="作品集/作品集图片/屏幕截图%202026-03-21%20191625.png" alt="工具使用记录" />
+      <img src="docs/assets/tool-history.png" alt="工具使用记录" />
       <br /><sub>使用记录</sub>
     </td>
   </tr>
@@ -140,18 +140,26 @@ flowchart LR
 
 ## 快速开始（支持免登录 Demo 模式）
 
-### 1. 初始化数据库
-在 MySQL 中创建 `crispix_agent` 库，并执行 `crispix-agent-backend/sql/create_table.sql`。
+### 1. 一键启动基础依赖（MySQL + Redis）
+项目根目录提供 `docker-compose.yml`，会自动初始化全量表结构（`crispix-agent-backend/sql/schema.sql`）：
+
+```bash
+docker compose up -d
+# 如需启用 pgvector 长期向量记忆，可执行：
+# docker compose --profile pgvector up -d
+```
+
+> 若使用本地已有 MySQL，手动建库 `crispix_agent` 并执行唯一全量建表脚本 `crispix-agent-backend/sql/schema.sql` 即可。
 
 ### 2. 启动后端
-从模板复制配置文件并填入数据库、Redis 与大模型 API Key：
+从精简模板复制配置文件并填入你的大模型 API Key（静态 Prompt 已拆分至 `application-prompts.yml` 自动导入，无需修改）：
 
 ```bash
 cd crispix-agent-backend
 cp src/main/resources/application.yml.example src/main/resources/application.yml
 ```
 
-> 默认模板中 `crispix.auth.mode: opensource`，本地可直接**免短信、免登录**体验所有对话与工具功能（商业版部署请改为 `commercial`）。
+> 默认模板已启用 `crispix.auth.mode: opensource`（免短信、免登录）和 `crispix.storage.mode: local`（本地磁盘图片存储，无需腾讯云 COS），并且所有配置项均支持通过环境变量注入。商业版部署可按需切换为 `commercial` / `cos`。
 
 ```bash
 mvn clean package -DskipTests
@@ -196,18 +204,19 @@ Crispix-Agent/
 ├── crispix-agent-frontend/    # Next.js 前端
 ├── crispix-agent-backend/     # Spring Boot 后端与多智能体引擎
 │   ├── skills/                # Skill 定义（SKILL.md）
-│   └── sql/                   # 数据库建表脚本
+│   └── sql/                   # 统一数据库脚本（schema.sql + migrations/）
 ├── crispix-tool/              # FastAPI 搜索、抓取与沙箱网关
-├── 作品集/                     # 产品文档、上下文架构与产品评估报告
+├── docs/                      # 统一产品/架构文档与截图资源（assets/）
+├── docker-compose.yml         # 一键拉起 MySQL + Redis（+ 可选 pgvector）
 ├── README.md
 └── README_EN.md
 ```
 
 深入阅读：
-- [智能体产品文档](作品集/Crispix-Agent智能体产品文档.md) — 多智能体架构、上下文压缩、记忆与 Skill 机制
-- [上下文系统详解](作品集/Crispix%20Agent上下文系统.md) — Token 计量与两级压缩设计
-- [项目立项与产品规划](作品集/Crispix-Agent项目立项与产品规划文档.md) — 产品背景与边界
-- [智能体产品评估报告](作品集/Crispix-Agent智能体产品评估报告.md) — 产品与市场复盘
+- [智能体产品文档](docs/agent-architecture.md) — 多智能体架构、上下文压缩、记忆与 Skill 机制
+- [上下文系统详解](docs/context-system.md) — Token 计量与两级压缩设计
+- [项目立项与产品规划](docs/product-plan.md) — 产品背景与边界
+- [智能体产品评估报告](docs/product-evaluation.md) — 产品与市场复盘
 
 ## 许可证
 

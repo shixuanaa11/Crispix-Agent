@@ -10,7 +10,7 @@ import com.jd.genie.data.Service.MessageSessionService;
 import com.jd.genie.data.Service.PictureService;
 import com.jd.genie.data.entity.Conversation;
 import com.jd.genie.data.entity.MessageSession;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.exception.ThrowUtils;
 import com.jd.genie.model.req.GptQueryReq;
 import com.jd.genie.model.response.GptProcessResult;
@@ -143,7 +143,7 @@ public class GptProcessServiceImpl implements IGptProcessService {
                 userId = authProperties.getOpensourceUserId();
             } else {
                 log.warn("无法获取登录用户ID");
-                throw new BesinessException(ErrorCode.NO_LOGIN, "获取不到登录用户");
+                throw new BusinessException(ErrorCode.NO_LOGIN, "获取不到登录用户");
             }
         }
         req.setUser(userId);

@@ -4,7 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.jd.genie.common.ErrorCode;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.req.replicate.*;
 import com.jd.genie.agent.util.RelayErrorUtil;
 import com.jd.genie.model.response.replicate.*;
@@ -104,7 +104,7 @@ public class ReplicateManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
             
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -115,12 +115,12 @@ public class ReplicateManager {
                 String err = result == null ? "响应为空"
                         : RelayErrorUtil.fromReplicateFields(result.getError(), result.getCode(), result.getStatus());
                 log.error("AI图像清晰度增强失败：{}", err);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, err);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, err);
             }
             return result;
         } catch (IOException e) {
             log.error("网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "图像超分增强失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "图像超分增强失败: " + e.getMessage());
         }
     }
 
@@ -146,7 +146,7 @@ public class ReplicateManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("图像分层失败请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
             
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -157,12 +157,12 @@ public class ReplicateManager {
                 String err = result == null ? "响应为空"
                         : RelayErrorUtil.fromReplicateFields(result.getError(), result.getCode(), result.getStatus());
                 log.error("图像分层失败：{}", err);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, err);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, err);
             }
             return result;
         } catch (IOException e) {
             log.error("网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "图像分层失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "图像分层失败: " + e.getMessage());
         }
     }
 
@@ -186,7 +186,7 @@ public class ReplicateManager {
                 if (!response.isSuccessful()) {
                     String errorBody = response.body() != null ? response.body().string() : "";
                     log.error("即梦4.5图像编辑请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                    throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
                 }
 
                 String responseBody = response.body() != null ? response.body().string() : "";
@@ -197,12 +197,12 @@ public class ReplicateManager {
                     String err = result == null ? "响应为空"
                             : RelayErrorUtil.fromReplicate(result);
                     log.error("即梦4.5图像编辑失败：{}", err);
-                    throw new BesinessException(ErrorCode.OPERATION_ERROR, err);
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, err);
                 }
                 return result;
             } catch (IOException e) {
                 log.error("网络请求异常", e);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, "即梦4.5图像编辑失败: " + e.getMessage());
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, "即梦4.5图像编辑失败: " + e.getMessage());
             }
         }
 
@@ -226,7 +226,7 @@ public class ReplicateManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("即梦4.5图像编辑请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -237,12 +237,12 @@ public class ReplicateManager {
                 String err = result == null ? "响应为空"
                         : RelayErrorUtil.fromReplicate(result);
                 log.error("即梦4.5图像编辑失败：{}", err);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, err);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, err);
             }
             return result;
         } catch (IOException e) {
             log.error("网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "即梦4.5图像编辑失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "即梦4.5图像编辑失败: " + e.getMessage());
         }
     }
 
@@ -266,7 +266,7 @@ public class ReplicateManager {
                if (!response.isSuccessful()) {
                    String errorBody = response.body() != null ? response.body().string() : "";
                    log.error("nanobanana Pro图像编辑请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                   throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                   throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
                }
 
                String responseBody = response.body() != null ? response.body().string() : "";
@@ -276,12 +276,12 @@ public class ReplicateManager {
                        || "failed".equalsIgnoreCase(result.getStatus())) {
                    String err = result == null ? "响应为空" : RelayErrorUtil.fromReplicate(result);
                    log.error("nanobanana Pro图像编辑失败：{}", err);
-                   throw new BesinessException(ErrorCode.OPERATION_ERROR, err);
+                   throw new BusinessException(ErrorCode.OPERATION_ERROR, err);
                }
                return result;
            } catch (IOException e) {
                log.error("网络请求异常", e);
-               throw new BesinessException(ErrorCode.OPERATION_ERROR, "nanobanana Pro图像编辑失败: " + e.getMessage());
+               throw new BusinessException(ErrorCode.OPERATION_ERROR, "nanobanana Pro图像编辑失败: " + e.getMessage());
            }
        }
 
@@ -305,7 +305,7 @@ public class ReplicateManager {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "";
                 log.error("nanobanana Pro图像编辑请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
             }
 
             String responseBody = response.body() != null ? response.body().string() : "";
@@ -315,12 +315,12 @@ public class ReplicateManager {
                     || "failed".equalsIgnoreCase(result.getStatus())) {
                 String err = result == null ? "响应为空" : RelayErrorUtil.fromReplicate(result);
                 log.error("nanobanana2 图像编辑失败：{}", err);
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, err);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, err);
             }
             return result;
         } catch (IOException e) {
             log.error("网络请求异常", e);
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "nanobanana Pro图像编辑失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "nanobanana Pro图像编辑失败: " + e.getMessage());
         }
     }
 
@@ -362,7 +362,7 @@ public class ReplicateManager {
                 Thread.sleep(3000L);
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
-                throw new BesinessException(ErrorCode.OPERATION_ERROR, actionName + "被中断");
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, actionName + "被中断");
             }
             Request pollReq = new Request.Builder()
                     .url(pollUrl)
@@ -373,7 +373,7 @@ public class ReplicateManager {
                 if (!pollResp.isSuccessful()) {
                     String errBody = pollResp.body() != null ? pollResp.body().string() : "";
                     log.error("{} 轮询异常，状态码: {}, 响应: {}", actionName, pollResp.code(), errBody);
-                    throw new BesinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(pollResp.code(), errBody));
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(pollResp.code(), errBody));
                 }
                 currentBody = pollResp.body() != null ? pollResp.body().string() : "";
                 JSONObject pollObj = JSON.parseObject(currentBody);
@@ -384,13 +384,13 @@ public class ReplicateManager {
                 if ("succeeded".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status) || "canceled".equalsIgnoreCase(status)) {
                     log.info("{} Replicate 轮询结束: status={}, polls={}", actionName, status, i + 1);
                     if ("canceled".equalsIgnoreCase(status)) {
-                        throw new BesinessException(ErrorCode.OPERATION_ERROR, actionName + "任务已取消");
+                        throw new BusinessException(ErrorCode.OPERATION_ERROR, actionName + "任务已取消");
                     }
                     return currentBody;
                 }
             }
         }
-        throw new BesinessException(ErrorCode.OPERATION_ERROR, actionName + "处理超时，请稍后重试");
+        throw new BusinessException(ErrorCode.OPERATION_ERROR, actionName + "处理超时，请稍后重试");
     }
 
 }

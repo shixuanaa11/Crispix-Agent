@@ -11,7 +11,7 @@ import com.jd.genie.data.vo.AppDetailVo;
 import com.jd.genie.data.vo.AppListItemVo;
 import com.jd.genie.data.vo.CreateConversationVo;
 import com.jd.genie.data.vo.PageResult;
-import com.jd.genie.exception.BesinessException;
+import com.jd.genie.exception.BusinessException;
 import com.jd.genie.model.req.AppGenReq;
 import com.jd.genie.service.AppDetailService;
 import com.jd.genie.service.PermissionService;
@@ -61,7 +61,7 @@ public class AppController {
         // 获取当前登录用户ID（由AuthInterceptor设置）
         String userId = (String) request.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
 
         // 获取用户上传的文件id列表
@@ -110,7 +110,7 @@ public class AppController {
         // 获取当前登录用户ID（由AuthInterceptor设置）
         String userId = (String) request.getAttribute("userId");
         if (userId == null || userId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
 
         // 查询该用户的项目列表
@@ -136,13 +136,13 @@ public class AppController {
         // 获取当前登录用户ID（由AuthInterceptor设置）
         String currentUserId = (String) request.getAttribute("userId");
         if (currentUserId == null || currentUserId.isEmpty()) {
-            throw new BesinessException(ErrorCode.NO_LOGIN, "请先登录");
+            throw new BusinessException(ErrorCode.NO_LOGIN, "请先登录");
         }
 
         // 查询项目信息
         Conversation conversation = conversationService.getById(appId);
         if (conversation == null) {
-            throw new BesinessException(ErrorCode.OPERATION_ERROR, "项目不存在");
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, "项目不存在");
         }
 
         // 权限校验：用户必须和项目的userId一致，或者当前用户是管理员
@@ -152,7 +152,7 @@ public class AppController {
         if (!isAdmin && !currentUserId.equals(projectUserId)) {
             log.warn("用户无权限查看项目: currentUserId={}, projectUserId={}, appId={}", 
                     currentUserId, projectUserId, appId);
-            throw new BesinessException(ErrorCode.NO_PERMISSION, "无权限查看该项目");
+            throw new BusinessException(ErrorCode.NO_PERMISSION, "无权限查看该项目");
         }
 
         // 获取项目详情
