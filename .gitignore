@@ -4,6 +4,7 @@
 !.env.example
 application.yml
 _tmp_planner.txt
+tmp/
 
 # 依赖和构建产物
 node_modules/

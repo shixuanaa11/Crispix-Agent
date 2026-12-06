@@ -78,7 +78,7 @@ com.jd.genie/
 ## 5. Skill、数据库与配置规范
 
 - **Skill 规范**：遵循 [skills/README.md](skills/README.md)，分别置于 `skills/general/`（默认启用）与 `skills/selectable/`（按需覆盖）；安全校验会拒绝符号链接、路径越界与超过 `256KB` 的文件。
-- **数据库规范**：表结构变更必须同步更新 `sql/create_table.sql`；核心会话表 `user_id` 为 `VARCHAR(128)`，需保持对开源版默认字符串 `demo-user` 的兼容。
+- **数据库规范**：表结构变更必须同步更新 `sql/schema.sql`；核心会话表 `user_id` 为 `VARCHAR(128)`，需保持对开源版默认字符串 `demo-user` 的兼容。
 - **配置与构建**：
   - `src/main/resources/application.yml` 已 gitignore，**严禁提交真实密钥**；新增配置项必须同步更新 `application.yml.example`。
   - 常用命令：`mvn clean compile` / `mvn clean package -DskipTests`。
