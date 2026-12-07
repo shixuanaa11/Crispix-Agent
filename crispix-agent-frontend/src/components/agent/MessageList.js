@@ -339,10 +339,19 @@ const ToolProductContent = ({ tool, changeActiveChat }) => {
     );
   }
 
-  if (productType === "prompt_opt_tool" && (tool.resultMap?.data || tool.resultMap?.codeOutput)) {
+  if (productType === "prompt_opt_tool") {
+    const optText =
+      tool.resultMap?.optimizedPrompt ||
+      tool.resultMap?.data ||
+      tool.resultMap?.codeOutput ||
+      tool.resultMap?.toolResultText;
+    if (!optText) return null;
+    if (String(optText).length > 200) {
+      return <CollapsibleSkillContent content={optText} label="优化后提示词" />;
+    }
     return (
-      <div className="text-gray-500 text-sm leading-5 whitespace-pre-wrap mt-2 max-h-48 overflow-y-auto">
-        {tool.resultMap?.data || tool.resultMap?.originalPrompt}
+      <div className="text-gray-600 text-xs leading-5 whitespace-pre-wrap mt-2 bg-white/90 rounded-lg px-3 py-2 border border-emerald-100">
+        {optText}
       </div>
     );
   }
@@ -436,6 +445,7 @@ const ToolStatusItem = ({ tool, changeActiveChat }) => {
         .join(" ");
   const hasProduct =
     !!tool.resultMap?.url ||
+    !!tool.resultMap?.optimizedPrompt ||
     !!tool.resultMap?.content ||
     !!tool.resultMap?.toolResultText ||
     !!tool.skillPayload?.content ||

@@ -212,8 +212,12 @@ public class GenieController {
                         log.warn("{} flush conversation LLM tokens failed: {}", request.getRequestId(), flushEx.getMessage());
                     }
                 }
-                // 关闭连接
-                emitter.complete();
+                // 关闭连接（客户端提前断开时避免覆盖已完成状态为 FAILED）
+                try {
+                    emitter.complete();
+                } catch (Exception completeEx) {
+                    log.debug("{} emitter already closed on complete: {}", request.getRequestId(), completeEx.getMessage());
+                }
 
             } catch (Exception e) {
                 log.error("{} auto agent error", request.getRequestId(), e);
