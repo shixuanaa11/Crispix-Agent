@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRightOutlined } from "@ant-design/icons";
+import Link from "next/link";
+import { ArrowRightOutlined, GithubOutlined } from "@ant-design/icons";
 import { motion } from "framer-motion";
 import { Button } from "antd";
 import LiquidEther from "@/components/providers/LiquidEther";
@@ -49,7 +50,7 @@ const AgentCTA = () => {
               showBorder={false}
               className="custom-class"
             >
-             立刻使用智能体
+              开源免费，开箱即用
             </GradientText>
           </motion.h3>
 
@@ -61,8 +62,8 @@ const AgentCTA = () => {
             transition={{ duration: 0.8, delay: 0.7 }}
             className="text-lg lg:text-xl text-white/90 mb-12 leading-relaxed max-w-3xl mx-auto"
           >
-            无需复杂配置，只需一句话描述您的需求，Crispix Agent
-            将自动理解、规划并执行，将您的创意转化为现实。
+            基于 MIT 协议完全开源，支持本地源码与 Docker 部署，开源模式下免登录即可体验。
+            一句话描述创作需求，让 Crispix Agent 自动规划并交付视觉作品。
           </motion.p>
 
           {/* 按钮 */}
@@ -71,15 +72,32 @@ const AgentCTA = () => {
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.9 }}
-            className="flex justify-center"
+            className="flex flex-wrap justify-center gap-4"
           >
+            <Link href="/zh/agent">
+              <Button
+                type="primary"
+                size="large"
+                className="h-14 px-8 text-lg font-medium bg-white text-blue-600 border-0 hover:bg-white/90 shadow-xl hover:scale-105 transition-transform"
+                icon={<ArrowRightOutlined />}
+              >
+                进入 AI 工作台
+              </Button>
+            </Link>
             <Button
-              type="primary"
               size="large"
-              className="h-14 px-8 text-lg font-medium bg-white text-blue-600 border-0 hover:bg-white/90 shadow-xl hover:scale-105 transition-transform"
-              icon={<ArrowRightOutlined />}
+              href="https://github.com/shixuanaa11/Crispix-Agent"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-14 px-8 text-lg font-medium hover:scale-105 transition-transform"
+              style={{
+                background: "rgba(255, 255, 255, 0.1)",
+                color: "#ffffff",
+                borderColor: "rgba(255, 255, 255, 0.3)",
+              }}
+              icon={<GithubOutlined />}
             >
-              立即使用
+              前往 GitHub Star
             </Button>
           </motion.div>
         </div>

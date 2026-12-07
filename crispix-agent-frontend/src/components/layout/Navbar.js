@@ -26,6 +26,7 @@ import {
   MailOutlined,
   DashboardOutlined,
   HistoryOutlined,
+  GithubOutlined,
 } from "@ant-design/icons";
 import { useSelector, useDispatch } from "react-redux";
 import { logout } from "@/store/slices/authSlice";
@@ -233,11 +234,39 @@ const Navbar = () => {
                   {/* 分隔线 */}
                   <div className="h-6 w-px bg-gray-200"></div>
 
-                  {/* 用户头像下拉菜单 */}
-                  <Dropdown
-                    menu={{
-                      items: [
-                        {
+                  {/* 开源版直接展示黑色 GitHub 按钮；商业版保留用户头像下拉菜单 */}
+                  {!IS_AUTH_ENABLED ? (
+                    <Tooltip title="GitHub 开源仓库 — 欢迎 Star">
+                      <a
+                        href="https://github.com/shixuanaa11/Crispix-Agent"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-neutral-900 text-white text-sm font-medium hover:bg-black transition-colors shadow-sm no-underline"
+                        aria-label="GitHub 开源仓库"
+                      >
+                        <GithubOutlined className="text-base" />
+                        <span>GitHub</span>
+                      </a>
+                    </Tooltip>
+                  ) : (
+                    <>
+                      <Tooltip title="GitHub 开源仓库 — 欢迎 Star">
+                        <a
+                          href="https://github.com/shixuanaa11/Crispix-Agent"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-neutral-900 text-white text-sm font-medium hover:bg-black transition-colors shadow-sm no-underline"
+                          aria-label="GitHub 开源仓库"
+                        >
+                          <GithubOutlined className="text-base" />
+                          <span className="hidden sm:inline">GitHub</span>
+                        </a>
+                      </Tooltip>
+
+                      <Dropdown
+                        menu={{
+                          items: [
+                            {
                           key: "user-info",
                           label: (
                             <div className="px-2 py-2 min-w-[280px]">
@@ -340,25 +369,39 @@ const Navbar = () => {
                     }}
                     placement="bottomRight"
                   >
-                    <div className="flex items-center bg-white rounded-full px-3 py-2 cursor-pointer hover:bg-gray-50 transition-colors shadow-sm border border-gray-100">
-                      <Avatar
-                        size="default"
-                        style={{ backgroundColor: "#87d068" }}
-                        icon={<UserOutlined />}
-                      >
-                        {user?.nickname?.[0] ||
-                          user?.phone?.[user.phone.length - 1] ||
-                          "U"}
-                      </Avatar>
-                      <span className="text-sm font-medium text-gray-700 ml-2">
-                        {user?.nickname || user?.phone || "用户"}
-                      </span>
-                      <DownOutlined className="text-gray-400 text-xs ml-1.5" />
-                    </div>
-                  </Dropdown>
+                        <div className="flex items-center bg-white rounded-full px-3 py-2 cursor-pointer hover:bg-gray-50 transition-colors shadow-sm border border-gray-100">
+                          <Avatar
+                            size="default"
+                            style={{ backgroundColor: "#87d068" }}
+                            icon={<UserOutlined />}
+                          >
+                            {user?.nickname?.[0] ||
+                              user?.phone?.[user.phone.length - 1] ||
+                              "U"}
+                          </Avatar>
+                          <span className="text-sm font-medium text-gray-700 ml-2">
+                            {user?.nickname || user?.phone || "用户"}
+                          </span>
+                          <DownOutlined className="text-gray-400 text-xs ml-1.5" />
+                        </div>
+                      </Dropdown>
+                    </>
+                  )}
                 </>
               ) : (
                 <>
+                  <Tooltip title="GitHub 开源仓库 — 欢迎 Star">
+                    <a
+                      href="https://github.com/shixuanaa11/Crispix-Agent"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-neutral-900 text-white text-sm font-medium hover:bg-black transition-colors shadow-sm no-underline"
+                      aria-label="GitHub 开源仓库"
+                    >
+                      <GithubOutlined className="text-base" />
+                      <span className="hidden sm:inline">GitHub</span>
+                    </a>
+                  </Tooltip>
                   <Button size="middle" onClick={() => setLoginModalOpen(true)}>
                     登录
                   </Button>

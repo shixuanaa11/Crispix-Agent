@@ -78,6 +78,7 @@ public class GptProcessServiceImpl implements IGptProcessService {
         
         // 2. 校验项目是否存在
         String appId = req.getAppId();
+        ThrowUtils.throwIf(StringUtils.isBlank(appId), ErrorCode.PARAMS_ERROR, "项目ID不能为空");
         Conversation conversation = conversationService.getById(appId);
         ThrowUtils.throwIf(conversation == null, ErrorCode.OPERATION_ERROR, "项目不存在");
 

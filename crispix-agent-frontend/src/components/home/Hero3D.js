@@ -1,10 +1,11 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Button, Typography } from 'antd';
 
 const { Text } = Typography;
-import { ArrowRightOutlined, PlayCircleOutlined, RobotOutlined, EyeOutlined, BulbOutlined, ThunderboltOutlined, SearchOutlined, FileImageOutlined, AppstoreOutlined, CheckCircleOutlined, LoadingOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, GithubOutlined, RobotOutlined, EyeOutlined, BulbOutlined, ThunderboltOutlined, SearchOutlined, FileImageOutlined, AppstoreOutlined, CheckCircleOutlined, LoadingOutlined } from '@ant-design/icons';
 import { motion } from 'framer-motion';
 
 // 浮动动画组件 - 优化版本
@@ -317,12 +318,15 @@ const Hero3D = () => {
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           {/* 左侧内容 */}
           <div className="text-center lg:text-left">
-            {/* 顶部徽章 - OpenAI 风格 顶尖模型接入公告 */}
-            <motion.div
+            {/* 顶部徽章 - 开源项目标识 */}
+            <motion.a
+              href="https://github.com/shixuanaa11/Crispix-Agent"
+              target="_blank"
+              rel="noopener noreferrer"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="relative inline-block mb-8 group"
+              className="relative inline-block mb-8 group no-underline"
             >
               {/* 极淡的中性阴影光晕 */}
               <div className="absolute -inset-2 bg-slate-900/[0.06] blur-xl rounded-full" />
@@ -341,7 +345,7 @@ const Hero3D = () => {
 
                 {/* 内容主体 - 纯净白底 */}
                 <div className="relative flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 bg-white rounded-full shadow-[0_6px_20px_-8px_rgba(15,23,42,0.15)]">
-                  {/* NEW 徽章 - 黑底 + OpenAI 翠绿点 */}
+                  {/* MIT 开源徽章 */}
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-900 rounded-full">
                     <span className="relative flex w-1.5 h-1.5">
                       <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
@@ -352,20 +356,17 @@ const Hero3D = () => {
                         color: '#fff',
                         fontSize: 10,
                         fontWeight: 600,
-                        letterSpacing: '0.18em',
+                        letterSpacing: '0.14em',
                         textTransform: 'uppercase',
                         lineHeight: 1,
                       }}
                     >
-                      New
+                      Open Source
                     </Text>
                   </span>
 
                   {/* 文案 */}
                   <div className="flex items-center gap-1.5 whitespace-nowrap">
-                    <Text type="secondary" style={{ fontSize: 13 }}>
-                      全球顶尖模型
-                    </Text>
                     <Text
                       strong
                       style={{
@@ -374,10 +375,10 @@ const Hero3D = () => {
                         letterSpacing: '-0.01em',
                       }}
                     >
-                      GPT-Image-2
+                      MIT 开源
                     </Text>
                     <Text type="secondary" style={{ fontSize: 13 }}>
-                      重磅接入
+                      支持本地部署 · 免登录开箱体验
                     </Text>
                   </div>
 
@@ -391,42 +392,61 @@ const Hero3D = () => {
                   </motion.span>
                 </div>
               </div>
-            </motion.div>
+            </motion.a>
             
             {/* 主标题 */}
             <h1 className="mb-8 leading-tight">
               <div className="text-5xl lg:text-7xl font-bold text-slate-900 mb-3 tracking-tight">
                 Crispix Agent
               </div>
-              <div className="text-5xl lg:text-7xl font-bold text-slate-500 mb-8 tracking-tight">
-                自主规划，智能创作
+              <div className="text-4xl lg:text-6xl font-bold text-slate-500 mb-8 tracking-tight">
+                开源视觉创作多智能体
               </div>
             </h1>
             
             {/* 描述文字 */}
             <p className="text-lg text-slate-600 mb-10 leading-relaxed max-w-2xl">
-              以AI自主规划的图像智能体为核心，智能理解您的需求并自主规划处理流程。
-              同时提供丰富的AI创作功能，从图像变清、图片分层到图片变手办，满足您的各种创作需求。
+              一个面向视觉创作场景的开源全栈 AI Agent 与图像工具箱（Next.js + Spring Boot）。
+              内置 ReAct / Plan-Solve 双模式自主规划引擎、可插拔 Skill 与 13 款开箱即用的图像处理工具，欢迎 Star 与二次开发。
             </p>
             
             {/* 按钮组 */}
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Button 
-                type="primary" 
-                size="large" 
-                className="h-14 px-8 text-lg font-medium bg-gradient-to-r from-blue-500 to-purple-600 border-0 hover:from-blue-600 hover:to-purple-700"
-                icon={<ArrowRightOutlined />}
+            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+              <Link href="/zh/agent">
+                <Button
+                  type="primary"
+                  size="large"
+                  className="h-14 px-8 text-lg font-medium bg-gradient-to-r from-blue-600 to-indigo-600 border-0 hover:from-blue-700 hover:to-indigo-700"
+                  icon={<ArrowRightOutlined />}
+                >
+                  体验 AI 智能体
+                </Button>
+              </Link>
+
+              <Button
+                size="large"
+                href="https://github.com/shixuanaa11/Crispix-Agent"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-14 px-8 text-lg font-medium"
+                style={{
+                  background: '#171717',
+                  color: '#ffffff',
+                  borderColor: '#171717',
+                }}
+                icon={<GithubOutlined />}
               >
-                立即体验
+                GitHub 开源仓库
               </Button>
-              
-              <Button 
-                size="large" 
-                className="h-14 px-8 text-lg font-medium border-2 border-slate-300 hover:border-blue-400 hover:text-blue-600"
-                icon={<PlayCircleOutlined />}
-              >
-                观看演示
-              </Button>
+
+              <Link href="/zh/tool">
+                <Button
+                  size="large"
+                  className="h-14 px-6 text-base font-medium border border-slate-300 bg-white/80 hover:border-blue-400 hover:text-blue-600"
+                >
+                  图像工具箱
+                </Button>
+              </Link>
             </div>
           </div>
           

@@ -1,5 +1,5 @@
 // 顶部 import 修改
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import { Bubble, FileCard, Think } from "@ant-design/x";
 import { XMarkdown } from "@ant-design/x-markdown";
 import {
@@ -279,6 +279,35 @@ const TimeLineContent = ({
     ))}
   </>
 );
+// 长文本（Skill / 工具长输出）默认折叠组件，避免刷屏占满聊天框
+const CollapsibleSkillContent = ({ content, label = "Skill 规范内容" }) => {
+  const [expanded, setExpanded] = useState(false);
+  const text = typeof content === "string" ? content : String(content ?? "");
+  if (!text) return null;
+
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 hover:text-emerald-900 bg-white/80 hover:bg-white border border-emerald-200/80 rounded-lg px-2.5 py-1 transition-colors cursor-pointer"
+      >
+        <CaretRightOutlined
+          rotate={expanded ? 90 : 0}
+          style={{ fontSize: 11, transition: "transform 0.2s" }}
+        />
+        <span>{expanded ? `收起${label}` : `查看${label}（${text.length} 字）`}</span>
+      </button>
+
+      {expanded && (
+        <div className="mt-2 text-gray-600 text-xs leading-5 whitespace-pre-wrap break-words max-h-64 overflow-y-auto bg-white/90 rounded-lg px-3 py-2.5 border border-emerald-100">
+          {text}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // 工具产物区域（success 后填充，历史回放直接展示）
 const ToolProductContent = ({ tool, changeActiveChat }) => {
   const productType = tool.messageType === "tool_status" ? tool.toolType : tool.messageType;
@@ -319,21 +348,23 @@ const ToolProductContent = ({ tool, changeActiveChat }) => {
   }
 
   if (productType === "skill") {
-    const skillContent = tool.resultMap?.content || tool.toolResult?.toolResult || tool.resultMap?.toolResultText;
+    const skillContent =
+      tool.resultMap?.content ||
+      tool.skillPayload?.content ||
+      tool.toolResult?.toolResult ||
+      tool.resultMap?.toolResultText;
     if (!skillContent) return null;
-    return (
-      <div className="mt-2">
-        <div className="text-gray-500 text-sm leading-5 whitespace-pre-wrap max-h-48 overflow-y-auto bg-gray-50 rounded-lg px-3 py-2 border border-gray-100">
-          {skillContent}
-        </div>
-      </div>
-    );
+    return <CollapsibleSkillContent content={skillContent} label="Skill 规范内容" />;
   }
 
   if (productType === "tool_result" && (tool.toolResult?.toolResult || tool.resultMap?.toolResultText)) {
+    const resultText = tool.toolResult?.toolResult || tool.resultMap?.toolResultText;
+    if (String(resultText).length > 260) {
+      return <CollapsibleSkillContent content={resultText} label="工具返回详情" />;
+    }
     return (
       <div className="text-gray-500 text-sm leading-5 whitespace-pre-wrap mt-2">
-        {tool.toolResult?.toolResult || tool.resultMap?.toolResultText}
+        {resultText}
       </div>
     );
   }
@@ -406,6 +437,8 @@ const ToolStatusItem = ({ tool, changeActiveChat }) => {
   const hasProduct =
     !!tool.resultMap?.url ||
     !!tool.resultMap?.content ||
+    !!tool.resultMap?.toolResultText ||
+    !!tool.skillPayload?.content ||
     !!tool.resultMap?.data ||
     !!tool.resultMap?.codeOutput ||
     !!tool.toolResult?.toolResult;
@@ -835,7 +868,7 @@ const MessageList = ({ chat, changeTool, changePlan }) => {
       <Bubble.List
         style={{ height: "100%", paddingInline: 16 }}
         items={messages || []}
-        roles={{
+        role={{
           ...roles,
           assistant: {
             ...roles.assistant,

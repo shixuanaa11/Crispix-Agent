@@ -114,8 +114,8 @@ export class HistoryMessageTransformer {
         ? userMsg.attachments
         : [];
       currentChat = {
-        // 兼容前端：MessageList 用 requestId 做 key
-        requestId: userMsg?.id || userMsg?.sessionId || `${Date.now()}`,
+        // 兼容前端：MessageList 用 requestId 做 key（避免同一毫秒多个历史轮次 key 冲突）
+        requestId: userMsg?.id || userMsg?.messageId || userMsg?.segment?.sessionId || `history-chat-${chats.length}`,
         projectId,
         agentType,
 
@@ -723,16 +723,20 @@ export class HistoryMessageTransformer {
         resultMap = msg.toolPayload.resultMap || {};
       }
 
+      const resolvedUrl =
+        resultMap.url || msg.toolPayload.imageUrl || msg.imageUrl || null;
       return {
         ...msg.toolPayload,
         ...resultMap,
+        url: resolvedUrl,
+        name: resultMap.name || msg.toolPayload.displayName || '生成图片',
         callId: msg.toolPayload.callId || resultMap.callId,
         toolType: msg.toolPayload.toolType || resultMap.toolType || messageType,
         displayName: msg.toolPayload.displayName || resultMap.displayName,
         status: msg.toolPayload.status || resultMap.status,
         errorMessage: msg.toolPayload.errorMessage || resultMap.errorMessage,
         toolResultText: msg.toolPayload.toolResultText || msg.content || '',
-        imageUrl: msg.toolPayload.imageUrl || msg.imageUrl || null,
+        imageUrl: resolvedUrl,
         isFinal: true,
       };
     }

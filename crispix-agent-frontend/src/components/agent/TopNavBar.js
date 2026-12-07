@@ -8,6 +8,7 @@ import {
   MessageOutlined,
   HistoryOutlined,
   EyeOutlined,
+  GithubOutlined,
 } from "@ant-design/icons";
 import LogoIcon from "../layout/LogoIcon";
 
@@ -105,8 +106,25 @@ const TopNavBar = ({
           )}
         </Space>
 
-        {/* 右侧按钮组：加入对话、下载 */}
+        {/* 右侧按钮组：GitHub 开源、加入对话、下载 */}
         <Space size="small">
+          <Tooltip title="GitHub 开源仓库">
+            <Button
+              icon={<GithubOutlined style={{ fontSize: 15 }} />}
+              href="https://github.com/shixuanaa11/Crispix-Agent"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                background: "#171717",
+                color: "#ffffff",
+                borderColor: "#171717",
+                borderRadius: "9999px",
+              }}
+            >
+              GitHub
+            </Button>
+          </Tooltip>
+
           {true && (
             <>
               <Tooltip title="加入对话">

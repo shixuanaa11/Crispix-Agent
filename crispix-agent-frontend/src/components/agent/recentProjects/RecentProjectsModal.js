@@ -105,7 +105,8 @@ export default function RecentProjectsModal({ open, onClose, onProjectClick }) {
             flex: 1,
             overflowY: 'auto',
             maxHeight: showPagination ? 'calc(100vh - 260px)' : 'calc(100vh - 200px)',
-            paddingTop: 8,
+            paddingTop: 20,
+            paddingBottom: 24,
           },
           footer: {
             marginTop: 0,

@@ -47,6 +47,7 @@ const ProjectPageContent = ({ inputInfo }) => {
     if (!projectId) return;
 
     let cancelled = false;
+    autoInitSentRef.current = false;
     (async () => {
       try {
         setDetailLoading(true);
@@ -79,14 +80,68 @@ const ProjectPageContent = ({ inputInfo }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]); // message 是稳定的，不需要添加到依赖数组
 
-  // 2) 如果有历史记录（后端返回了可用结构），先渲染历史
+  // 2) 如果有历史记录（后端返回了可用结构），先渲染历史并恢复标题、计划与右侧画布图片
   useEffect(() => {
     if (!projectDetail) return;
+
+    const rawTitle = projectDetail?.title || projectDetail?.appName;
+    const resolvedTitle =
+      (rawTitle && rawTitle !== "test" ? rawTitle : null) ||
+      projectDetail?.init?.query ||
+      projectDetail?.initQuery ||
+      projectDetail?.query ||
+      rawTitle;
+    if (resolvedTitle && typeof resolvedTitle === "string") {
+      setChatTitle(resolvedTitle.slice(0, 40));
+    }
+
     // 新：messageSegments[].messages[]；旧：messages[]
     const chats = HistoryMessageTransformer.appDetailToChats(projectDetail, { projectId });
     if (chats.length > 0) {
       chatList.current = chats;
       setConversations([...chats]);
+
+      // 恢复最近一次计划与生成图片到右侧工作区
+      let latestPlan = null;
+      let latestImageTool = null;
+      for (const c of chats) {
+        if (c?.plan) {
+          latestPlan = c.plan;
+        }
+        for (const group of c?.tasks || []) {
+          for (const task of group || []) {
+            for (const child of task?.children || []) {
+              const hasImg =
+                Array.isArray(child?.resultMap?.images) && child.resultMap.images.length > 0
+                  ? true
+                  : Boolean(child?.resultMap?.url || child?.resultMap?.imageUrl);
+              if (hasImg && (child?.messageType === "image" || child?.toolType === "image")) {
+                latestImageTool = child;
+              }
+            }
+          }
+        }
+      }
+
+      if (latestPlan) {
+        setPlan(latestPlan);
+      }
+      if (latestImageTool) {
+        const imgUrl =
+          latestImageTool.resultMap?.images?.[0]?.url ||
+          latestImageTool.resultMap?.url ||
+          latestImageTool.resultMap?.imageUrl;
+        if (imgUrl) {
+          actionViewRef.current?.handleImageUpload?.(latestImageTool);
+          setSelectedImage(
+            latestImageTool.resultMap?.images?.[0] || {
+              url: imgUrl,
+              name: latestImageTool.resultMap?.name || "生成图片",
+              picSize: latestImageTool.resultMap?.picSize || 0,
+            }
+          );
+        }
+      }
     }
   }, [projectDetail, projectId]);
 
@@ -255,17 +310,18 @@ const ProjectPageContent = ({ inputInfo }) => {
       });
     }
     
-    // 构建请求参数
+    // 构建精简请求参数（切勿将 projectDetail 整包 spread 覆盖 query/sessionId 或携带历史 messageSegments）
+    const resolvedProjectId = messageInfo.projectId || projectId;
     const params = {
+      appId: resolvedProjectId,
+      projectId: resolvedProjectId,
       sessionId: currentSessionId,
       requestId: requestId,
       query: messageInfo.message,
       outputStyle: "html",
-      deepThink: messageInfo.deepThink || 0,
+      deepThink: messageInfo.deepThink ?? projectDetail?.deepThink ?? 0,
       fileId: fileId || [], // 确保至少是空数组，避免 undefined
-      projectId: messageInfo.projectId || projectId,
-      toolIds: messageInfo?.modelPreference?.toolIds,
-      ...(messageInfo.extraData || projectDetail || {}),
+      toolIds: messageInfo?.modelPreference?.toolIds ?? messageInfo?.toolIds ?? projectDetail?.toolIds,
     };
     
     // 调试日志：检查最终请求参数
@@ -321,8 +377,8 @@ const ProjectPageContent = ({ inputInfo }) => {
             // agentType 为 5 时，isReactType 为 true
             console.log("resultMap.agentType", resultMap.agentType);
             const agentType = resultMap?.agentType;
-             const isReactType = agentType === '5'
-              currentChat.isReactType = isReactType;
+            const isReactType = String(agentType) === '5';
+            currentChat.isReactType = isReactType;
             
 
             // 第二层解构 处理resultMap
@@ -349,6 +405,13 @@ const ProjectPageContent = ({ inputInfo }) => {
             chatList.current = newChatList;
             setConversations([...newChatList]);
             console.log("chatList.current", chatList.current);
+          } else if (finished) {
+            currentChat.loading = false;
+            setLoading(false);
+            const newChatList = [...chatList.current];
+            newChatList.splice(newChatList.length - 1, 1, { ...currentChat });
+            chatList.current = newChatList;
+            setConversations([...newChatList]);
           }
         });
         scrollToTop(chatRef.current);
