@@ -51,8 +51,16 @@ public class WaveSpeedManager {
     }
 
 
+    // 异步轮询配置
+    private static final long POLL_INTERVAL_MS = 2000L;    // 每2秒轮询一次
+    private static final long MAX_POLL_WAIT_MS = 240_000L; // 最多轮询等待4分钟
+
     // waveSpeed API Base URL
     private static final String WAVESPEED_API_BASE_URL = "https://api.wavespeed.ai/api/v3";
+
+    // 异步任务结果查询地址模板
+    private static final String PREDICTION_RESULT_URL_TEMPLATE =
+            WAVESPEED_API_BASE_URL + "/predictions/%s/result";
 
     // seedVR2 图像超分
     private static final String RECRAFT_CRISP_UPSCALE_URL =
@@ -75,167 +83,149 @@ public class WaveSpeedManager {
             WAVESPEED_API_BASE_URL + "/openai/gpt-image-2/edit";
 
     /**
-     * 统一封装请求体：在原有参数基础上注入 enable_base64_output、enable_sync_mode，本类所有接口共用
+     * 统一封装请求体：使用异步模式（enable_sync_mode=false），避免 WaveSpeed 110 秒同步超时
      */
     private String buildRequestBody(Object req) {
         JSONObject obj = JSON.parseObject(JSON.toJSONString(req));
         obj.put("enable_base64_output", false);
-        obj.put("enable_sync_mode", true);
+        obj.put("enable_sync_mode", false);
         return obj.toJSONString();
+    }
+
+    /**
+     * 统一提交异步任务并轮询 /predictions/{id}/result 直到 completed 或 failed
+     */
+    private <T> T submitAndPoll(String submitUrl, Object req, Class<T> responseClass, String taskLabel) {
+        String requestBody = buildRequestBody(req);
+        RequestBody body = RequestBody.create(
+                MediaType.parse("application/json; charset=utf-8"),
+                requestBody
+        );
+        Request submitReq = new Request.Builder()
+                .url(submitUrl)
+                .post(body)
+                .header("Authorization", "Bearer " + WAVESPEED_API_KEY)
+                .header("Content-Type", "application/json")
+                .build();
+
+        String submitRespBody;
+        try (Response response = httpClient.newCall(submitReq).execute()) {
+            submitRespBody = response.body() != null ? response.body().string() : "";
+            if (!response.isSuccessful()) {
+                log.error("{} 提交请求异常，状态码: {}, 响应: {}", taskLabel, response.code(), submitRespBody);
+                throw new BusinessException(ErrorCode.OPERATION_ERROR,
+                        RelayErrorUtil.fromHttpBody(response.code(), submitRespBody));
+            }
+        } catch (IOException e) {
+            log.error("{} 提交网络请求异常", taskLabel, e);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, taskLabel + "失败: " + e.getMessage());
+        }
+
+        JSONObject submitJson = JSON.parseObject(submitRespBody);
+        JSONObject submitData = submitJson != null ? submitJson.getJSONObject("data") : null;
+        if (submitData == null) {
+            log.error("{} 提交响应缺少 data: {}", taskLabel, submitRespBody);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, taskLabel + "失败: 响应为空");
+        }
+
+        String initialStatus = submitData.getString("status");
+        if ("completed".equalsIgnoreCase(initialStatus)) {
+            return JSON.parseObject(submitRespBody, responseClass);
+        }
+        if ("failed".equalsIgnoreCase(initialStatus)) {
+            String err = StrUtil.blankToDefault(submitData.getString("error"), "任务提交即失败");
+            log.error("{} 失败：{}", taskLabel, err);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, taskLabel + "失败: " + err);
+        }
+
+        String predictionId = submitData.getString("id");
+        String pollUrl = null;
+        JSONObject urls = submitData.getJSONObject("urls");
+        if (urls != null && StrUtil.isNotBlank(urls.getString("get"))) {
+            pollUrl = urls.getString("get");
+        } else if (StrUtil.isNotBlank(predictionId)) {
+            pollUrl = String.format(PREDICTION_RESULT_URL_TEMPLATE, predictionId);
+        }
+        if (StrUtil.isBlank(pollUrl)) {
+            log.error("{} 无法获取轮询地址: {}", taskLabel, submitRespBody);
+            throw new BusinessException(ErrorCode.OPERATION_ERROR, taskLabel + "失败: 缺少 predictionId");
+        }
+
+        log.info("{} 异步任务已提交，predictionId={}，开始轮询...", taskLabel, predictionId);
+        long deadline = System.currentTimeMillis() + MAX_POLL_WAIT_MS;
+        int attempt = 0;
+
+        while (System.currentTimeMillis() < deadline) {
+            attempt++;
+            try {
+                Thread.sleep(POLL_INTERVAL_MS);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new BusinessException(ErrorCode.OPERATION_ERROR, taskLabel + "已中断");
+            }
+
+            Request pollReq = new Request.Builder()
+                    .url(pollUrl)
+                    .get()
+                    .header("Authorization", "Bearer " + WAVESPEED_API_KEY)
+                    .build();
+
+            try (Response pollResp = httpClient.newCall(pollReq).execute()) {
+                String pollBody = pollResp.body() != null ? pollResp.body().string() : "";
+                if (!pollResp.isSuccessful()) {
+                    // 临时网络抖动/5xx 允许继续重试，4xx 直接报错
+                    if (pollResp.code() >= 400 && pollResp.code() < 500) {
+                        log.error("{} 轮询异常，状态码: {}, 响应: {}", taskLabel, pollResp.code(), pollBody);
+                        throw new BusinessException(ErrorCode.OPERATION_ERROR,
+                                RelayErrorUtil.fromHttpBody(pollResp.code(), pollBody));
+                    }
+                    log.warn("{} 第 {} 次轮询收到 HTTP {}，稍后重试", taskLabel, attempt, pollResp.code());
+                    continue;
+                }
+
+                JSONObject pollJson = JSON.parseObject(pollBody);
+                JSONObject pollData = pollJson != null ? pollJson.getJSONObject("data") : null;
+                if (pollData == null) {
+                    continue;
+                }
+
+                String status = pollData.getString("status");
+                if ("completed".equalsIgnoreCase(status)) {
+                    log.info("{} 异步轮询完成，predictionId={}，轮询次数={}", taskLabel, predictionId, attempt);
+                    return JSON.parseObject(pollBody, responseClass);
+                }
+                if ("failed".equalsIgnoreCase(status)) {
+                    String err = StrUtil.blankToDefault(pollData.getString("error"), "未知错误");
+                    log.error("{} 异步执行失败：predictionId={}，error={}", taskLabel, predictionId, err);
+                    throw new BusinessException(ErrorCode.OPERATION_ERROR, taskLabel + "失败: " + err);
+                }
+            } catch (IOException e) {
+                log.warn("{} 第 {} 次轮询网络异常，将重试: {}", taskLabel, attempt, e.getMessage());
+            }
+        }
+
+        log.error("{} 异步轮询超时（>{}秒），predictionId={}", taskLabel, MAX_POLL_WAIT_MS / 1000, predictionId);
+        throw new BusinessException(ErrorCode.OPERATION_ERROR, taskLabel + "超时（超过 4 分钟），请重试");
     }
 
     //  ------------------------- 图像超分 seedvr2 ----------------------------
     public SeedVrResponse seedVr(SeedVrReq seedVrReq) {
-        String requestBody = buildRequestBody(seedVrReq);
-        RequestBody body = RequestBody.create(
-                MediaType.parse("application/json; charset=utf-8"),
-                requestBody
-        );
-
-        Request request = new Request.Builder()
-                .url(RECRAFT_CRISP_UPSCALE_URL)
-                .post(body)
-                .header("Authorization", "Bearer " + WAVESPEED_API_KEY)
-                .header("Content-Type", "application/json")
-                .build();
-
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                String errorBody = response.body() != null ? response.body().string() : "";
-                log.error("请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
-            }
-
-            String responseBody = response.body() != null ? response.body().string() : "";
-            SeedVrResponse result = JSON.parseObject(responseBody, SeedVrResponse.class);
-            String errMsg = 
-                result == null ? "响应为空" :
-                result.getData() != null && result.getData().getError() != null && !result.getData().getError().isEmpty()
-                    ? result.getData().getError()
-                    : "code=" + result.getCode();
-
-            if (result == null || !result.isSuccess()) {
-                log.error("seedVR2 图像超分失败：{}", errMsg);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, "seedVR2 图像超分增强失败: " + errMsg);
-            }
-            return result;
-        } catch (IOException e) {
-            log.error("seedVR2 图像超分网络请求异常", e);
-            throw new BusinessException(ErrorCode.OPERATION_ERROR, "seedVR2 图像超分增强失败: " + e.getMessage());
-        }
+        return submitAndPoll(RECRAFT_CRISP_UPSCALE_URL, seedVrReq, SeedVrResponse.class, "seedVR2 图像超分增强");
     }
+
     //  -------------------------  Nanobanana 2(和nanoBanana pro同参数)----------------------------
     public NanoBananaProResponse nanoBanana2ImageEdited(NanoBananaProReq nanoBananaProReq) {
-        String requestBody = buildRequestBody(nanoBananaProReq);
-        RequestBody body = RequestBody.create(
-                MediaType.parse("application/json; charset=utf-8"),
-                requestBody
-        );
-        Request request = new Request.Builder()
-                .url(NANOBANANA_2_URL)
-                .post(body)
-                .header("Authorization", "Bearer " + WAVESPEED_API_KEY)
-                .header("Content-Type", "application/json")
-                .build();
-
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                String errorBody = response.body() != null ? response.body().string() : "";
-                log.error("nanobanana Pro图像编辑请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
-            }
-
-            String responseBody = response.body() != null ? response.body().string() : "";
-            NanoBananaProResponse result = JSON.parseObject(responseBody, NanoBananaProResponse.class);
-            String errMsg = result == null ? "响应为空" : result.getData() != null && result.getData().getError() != null && !result.getData().getError().isEmpty()
-                    ? result.getData().getError()
-                    : "code=" + result.getCode();
-
-            if (result == null || !result.isSuccess()) {
-                log.error("nano banana 2 图像编辑失败：{}", errMsg);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, "nano banana 2 图像编辑失败: " + errMsg);
-            }
-            return result;
-        } catch (IOException e) {
-            log.error("网络请求异常", e);
-            throw new BusinessException(ErrorCode.OPERATION_ERROR, "nanobanana Pro图像编辑失败: " + e.getMessage());
-        }
+        return submitAndPoll(NANOBANANA_2_URL, nanoBananaProReq, NanoBananaProResponse.class, "nano banana 2 图像编辑");
     }
 
     //  -------------------------  gpt-image-2 文生图（参数同 GptImage2Req）----------------------------
     public GptImage2Response gptImage2(GptImage2Req gptImage2Req) {
-        String requestBody = buildRequestBody(gptImage2Req);
-        RequestBody body = RequestBody.create(
-                MediaType.parse("application/json; charset=utf-8"),
-                requestBody
-        );
-        Request request = new Request.Builder()
-                .url(GPT_IMAGE_2_URL)
-                .post(body)
-                .header("Authorization", "Bearer " + WAVESPEED_API_KEY)
-                .header("Content-Type", "application/json")
-                .build();
-
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                String errorBody = response.body() != null ? response.body().string() : "";
-                log.error("gpt-image-2 文生图请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
-            }
-
-            String responseBody = response.body() != null ? response.body().string() : "";
-            GptImage2Response result = JSON.parseObject(responseBody, GptImage2Response.class);
-            String errMsg = result == null ? "响应为空" : result.getData() != null && result.getData().getError() != null && !result.getData().getError().isEmpty()
-                    ? result.getData().getError()
-                    : "code=" + result.getCode();
-
-            if (result == null || !result.isSuccess()) {
-                log.error("gpt-image-2 文生图失败：{}", errMsg);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 文生图失败: " + errMsg);
-            }
-            return result;
-        } catch (IOException e) {
-            log.error("gpt-image-2 文生图网络请求异常", e);
-            throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 文生图失败: " + e.getMessage());
-        }
+        return submitAndPoll(GPT_IMAGE_2_URL, gptImage2Req, GptImage2Response.class, "gpt-image-2 文生图");
     }
 
     //  -------------------------  gpt-image-2 编辑（edit）----------------------------
     public GptImage2Response gptImage2Edited(GptImage2Req gptImage2Req) {
-        String requestBody = buildRequestBody(gptImage2Req);
-        RequestBody body = RequestBody.create(
-                MediaType.parse("application/json; charset=utf-8"),
-                requestBody
-        );
-        Request request = new Request.Builder()
-                .url(GPT_IMAGE_2_EDIT_URL)
-                .post(body)
-                .header("Authorization", "Bearer " + WAVESPEED_API_KEY)
-                .header("Content-Type", "application/json")
-                .build();
-
-        try (Response response = httpClient.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                String errorBody = response.body() != null ? response.body().string() : "";
-                log.error("gpt-image-2 edit 请求异常，状态码: {}, 响应: {}", response.code(), errorBody);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, RelayErrorUtil.fromHttpBody(response.code(), errorBody));
-            }
-
-            String responseBody = response.body() != null ? response.body().string() : "";
-            GptImage2Response result = JSON.parseObject(responseBody, GptImage2Response.class);
-            String errMsg = result == null ? "响应为空" : result.getData() != null && result.getData().getError() != null && !result.getData().getError().isEmpty()
-                    ? result.getData().getError()
-                    : "code=" + result.getCode();
-
-            if (result == null || !result.isSuccess()) {
-                log.error("gpt-image-2 edit 失败：{}", errMsg);
-                throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 edit 失败: " + errMsg);
-            }
-            return result;
-        } catch (IOException e) {
-            log.error("gpt-image-2 edit 网络请求异常", e);
-            throw new BusinessException(ErrorCode.OPERATION_ERROR, "gpt-image-2 edit 失败: " + e.getMessage());
-        }
+        return submitAndPoll(GPT_IMAGE_2_EDIT_URL, gptImage2Req, GptImage2Response.class, "gpt-image-2 edit");
     }
 
 

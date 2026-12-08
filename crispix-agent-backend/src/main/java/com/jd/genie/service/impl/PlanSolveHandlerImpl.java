@@ -267,6 +267,20 @@ public class PlanSolveHandlerImpl implements AgentHandlerService {
                 executorResult = String.join("\n", tmpTaskResult.values());
             }
 
+            // 如果本步调用了 ask_user_question 等待用户交互确认，存档当前 Plan 并优雅结束本轮
+            if (agentContext.isWaitingForUserInput()) {
+                savePlanCheckpoint(request.getSessionId(), planning, stepIdx);
+                String waitMsg = "请在上方确认卡片中选择您的偏好，提交后我将按计划继续执行。";
+                Map<String, Object> waitResult = new HashMap<>();
+                waitResult.put("taskSummary", waitMsg);
+                agentContext.getPrinter().send(null, "result", waitResult, null, true, null);
+                List<File> partialFiles = ProductFileHelper.extractProductFiles(agentContext);
+                finishMemoryTurn(request.getAppId(), request.getQuery(), waitMsg, partialFiles,
+                        executor.getLlm(), agentContext, executor);
+                memoryTurnFinished = true;
+                break;
+            }
+
             // ---------- 3.3 重新规划 ----------
 
             // 基于执行结果进行下一轮规划

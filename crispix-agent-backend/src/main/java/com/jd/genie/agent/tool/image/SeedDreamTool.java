@@ -92,7 +92,7 @@ public class SeedDreamTool implements BaseTool {
 
         Map<String, Object> size = new HashMap<>();
         size.put("type", "string");
-        size.put("description", "图像分辨率：可选 1K（1024 像素）、2K（2048 像素）或 4K（4096 像素）；若选择 \"custom\" 请以 \"宽x高\" 的像素格式提供具体尺寸（例如 \"1920x1080\"），仅接受正整数，单位为像素。分辨率数值指图像的像素长边/参考边长。建议默认1k,如果用户特别指定要2k 4k等，则以用户为主");
+        size.put("description", "图像分辨率：仅支持 \"2K\"（2048 像素）、\"4K\"（4096 像素）或 \"custom\"。建议默认 \"2K\"，如果用户特别指定要 4K，则传 \"4K\"。请勿传 1K。");
 
         Map<String, Object> aspect_ratio = new HashMap<>();
         aspect_ratio.put("type", "string");
@@ -135,10 +135,17 @@ public class SeedDreamTool implements BaseTool {
                 log.error("{} {}", agentContext.getRequestId(), errMessage);
                 return errMessage;
             }
-            if (size == null) {
-                String errMessage = "图片大小不能为空";
-                log.error("{} {}", agentContext.getRequestId(), errMessage);
-                return errMessage;
+            if (size == null || size.trim().isEmpty()) {
+                size = "2K";
+            } else {
+                String normalized = size.trim().toUpperCase(Locale.ROOT);
+                if ("1K".equals(normalized) || "2K".equals(normalized)) {
+                    size = "2K";
+                } else if ("4K".equals(normalized)) {
+                    size = "4K";
+                } else if ("CUSTOM".equals(normalized)) {
+                    size = "custom";
+                }
             }
 
             SeedDreamReq req = new SeedDreamReq();

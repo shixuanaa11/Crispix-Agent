@@ -20,17 +20,43 @@
 ---
 
 > [!NOTE]
-> **项目状态说明（v1.0 维护态）**：本项目立项于早期 Agent 生态阶段，前后端流式交互采用自研 SSE 事件协议与 Ant Design X 实现。目前项目作为完整的**多智能体工程参考与开源演示版**开放，已内置**一键免登录 Demo 模式**，方便本地零门槛运行体验；后续新项目将采用 Vercel AI SDK / A2UI 等新一代标准化前后端 Agent 交互协议。
+> **项目状态说明（Final 归档版）**：本项目为个人阶段性的多智能体全栈探索与工程参考作品，前后端流式交互采用自研 SSE 事件协议与 Ant Design X 实现。目前作为**最终开源演示归档版**开放，已内置**一键免登录 Demo 模式**，方便本地零门槛运行体验；后续新项目将采用 Vercel AI SDK / A2UI 等新一代标准化前后端 Agent 交互协议。
 
 Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/jd-opensource/joyagent-jdgenie) 深度二次开发，面向图像创作、小红书图文与电商视觉工作流。在多智能体调度之上，补齐了上下文压缩、跨会话记忆、动态 Skill 体系、13 个独立图像工具页以及搜索与沙箱网关。
 
 ## 核心工程亮点
 
-- **双模式多智能体调度**：支持 **ReAct**（单步快速响应）与 **Plan-Solve**（≤5 步自动任务拆解与并发执行）双模式切换，全链路 SSE 实时流式推送思考与工具状态。
+- **双模式多智能体调度 + 子任务防越权隔离**：支持 **ReAct**（单步快速响应）与 **Plan-Solve**（≤5 步自动任务拆解、步骤存档与并发执行）双模式切换；内置 `SubTaskGuard` 按当前子任务动态收窄工具权限（如纯视觉拆解/提示词优化步骤自动屏蔽生图工具），避免子任务过度执行。
+- **Human-in-the-Loop 结构化交互确认**：内置 `ask_user_question` 工具与前端 **Ant Design 交互式确认卡片**（支持单选、多选与自定义补充），命中提问后优雅暂停并存档上下文，用户点选提交后自动续跑下一轮。
 - **两级上下文窗口管理**：内置双层 Token 计量，支持 **Observation Masking（旧工具结果折叠）** 与 **75% 阈值自动摘要压缩**，避免长对话爆窗。
 - **Redis L1 + MySQL L2 跨会话记忆**：支持用户偏好提取与三档（`full / partial / forced`）记忆注入，兼顾检索延迟与持久化。
-- **运行时可插拔 Skill 体系**：支持 `skills/general`（默认启用）与 `skills/selectable`（按需覆盖）两层结构，已内置 `baoyu-xhs-images`（小红书图文）、`brand-visual-keeper`（品牌视觉一致性）、`competitor-snapshot`（竞品视觉拆解）等业务 Skill。
-- **开源版 / 商业版一键切换 + 零云依赖启动**：完整保留商业版手机号/短信登录、JWT、会员与腾讯云 COS；开源模板默认启用 `crispix.auth.mode=opensource`（免登录）与 `crispix.storage.mode=local`（本地磁盘图片存储），无需购买任何云服务即可本地跑通全链路。
+- **运行时可插拔 Skill 体系**：支持 `skills/general` 与 `skills/selectable`（按需覆盖）两层结构，已内置 `baoyu-xhs-images`（小红书图文卡片）、`brand-visual-keeper`（品牌视觉一致性）、`competitor-snapshot`（竞品主图视觉拆解）等业务 Skill。
+- **多生图引擎与异步轮询保障**：集成 `SeedDream 4.5`、`GPT-Image-2`、`NanoBanana 2` 等生图/编辑模型，WaveSpeed 接口全程采用异步提交 + 轮询机制（彻底规避 110 秒同步超时）；LLM 层兼容所有 OpenAI 协议接口（支持 `DeepSeek`、`豆包`、`Qwen` 等一键切换）。
+- **开源版 / 商业版一键切换 + 零云依赖启动**：完整保留商业版手机号/短信登录、JWT、会员与腾讯云 COS；开源模板默认启用 `crispix.auth.mode=opensource`（免登录）与 `crispix.storage.mode=local`（本地磁盘图片存储），无需购买任何云服务即可本地跑通对话与文生图。
+
+## 视频演示
+
+三段实录演示视频均已保存在 [docs/assets](docs/assets) 目录下：
+
+| 演示场景 | 说明 | 视频文件 |
+| :--- | :--- | :--- |
+| **Plan-Solve 多步规划** | 双图参考（爆款主图 + 白底产品图）→ 视觉拆解 → 提示词融合优化 → 替换生成商业主图 | [▶ 观看 `plan.mp4`](docs/assets/plan.mp4) |
+| **ReAct 智能体对话** | 自然语言对话调度、Skill 加载、Human-in-the-Loop 交互确认与快速出图 | [▶ 观看 `react.mp4`](docs/assets/react.mp4) |
+| **独立图像工具箱** | 13 个高频表单式图像工具（超分、精修、电商详情图/海报/场景图等）一键出图 | [▶ 观看 `tool.mp4`](docs/assets/tool.mp4) |
+
+<details>
+<summary>点击展开本地预览播放器（本地 Markdown / 支持 HTML5 video 的环境可直接播放）</summary>
+
+#### 1. Plan-Solve 多步规划演示
+<video src="docs/assets/plan.mp4" controls width="100%"></video>
+
+#### 2. ReAct 智能体对话演示
+<video src="docs/assets/react.mp4" controls width="100%"></video>
+
+#### 3. 独立图像工具箱演示
+<video src="docs/assets/tool.mp4" controls width="100%"></video>
+
+</details>
 
 ## 界面预览
 
@@ -84,11 +110,11 @@ Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/
 项目采用「对话式智能体」与「表单式独立工具」双链路设计：
 
 ### 1. 智能体（`/zh/agent`）
-- 入口：`/zh/agent`，后端 `POST /AutoAgent` / SSE 流式接口
-- ReAct（单步任务）与 Plan-Solve（多步规划 + 并发执行 + 总结）
+- 入口：`/zh/agent`，后端 `POST /AutoAgent` / `/web/api/v1/gpt/queryAgentStreamIncr`（SSE 流式接口，默认 10 分钟长任务超时）
+- **ReAct**（单步任务）与 **Plan-Solve**（多步规划 + 子任务工具隔离 + 并发执行 + 总结）
 - 跨会话记忆、上下文窗口计量与自动压缩
-- 可插拔业务 Skill（小红书图文、品牌视觉保持、竞品快照等）
-- 内置图像生成与编辑、视觉理解、提示词优化、Skill 读取与会话文件管理
+- 可插拔业务 Skill（`baoyu-xhs-images` 小红书图文、`brand-visual-keeper` 品牌视觉保持、`competitor-snapshot` 竞品快照）
+- 当前默认注册的精简核心工具集：图像生成与编辑（`SeedDream 4.5` / `GPT-Image-2` / `NanoBanana 2`）、视觉理解（`image_ocr_tool`）、提示词调优（`prompt_opt_tool`）、Skill 读取（`skill_read_tool`）、结构化确认提问（`ask_user_question`）
 
 ### 2. 独立图像工具箱（`/zh/tool/[toolId]`）
 
@@ -159,7 +185,10 @@ cd crispix-agent-backend
 cp src/main/resources/application.yml.example src/main/resources/application.yml
 ```
 
-> 默认模板已启用 `crispix.auth.mode: opensource`（免短信、免登录）和 `crispix.storage.mode: local`（本地磁盘图片存储，无需腾讯云 COS），并且所有配置项均支持通过环境变量注入。商业版部署可按需切换为 `commercial` / `cos`。
+> [!TIP]
+> - 默认模板已启用 `crispix.auth.mode: opensource`（免短信、免登录）和 `crispix.storage.mode: local`（本地磁盘图片存储，无需腾讯云 COS），所有配置项均支持通过环境变量注入，可开箱体验**对话与纯文生图**。
+> - 如需体验**图生图 / 双图参考替换 / 视觉理解**，由于 Replicate / WaveSpeed 云端需要公网拉取参考图，请将 `crispix.storage.mode` 切为 `cos`（填入腾讯云 COS 配置），或将 `CRISPIX_PUBLIC_BASE_URL` 配置为公网可访问地址（如 ngrok / Cloudflare Tunnel）。
+> - 默认 Agent 核心工具集不依赖 `crispix-tool`，仅需启动 **MySQL + Redis + 后端 + 前端** 即可跑通完整图像智能体链路。
 
 ```bash
 mvn clean package -DskipTests

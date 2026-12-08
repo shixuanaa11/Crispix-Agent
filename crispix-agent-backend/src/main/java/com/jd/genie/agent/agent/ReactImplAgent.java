@@ -245,7 +245,6 @@ public class ReactImplAgent extends ReActAgent {
             }
 
             String observedResult = llmResult != null ? llmResult : "";
-            observedResult = offloadToolOutputIfNeeded(toolName, command.getId(), observedResult);
             if (maxObserve != null) {
                 observedResult = observedResult.substring(0, Math.min(observedResult.length(), maxObserve));
             }
@@ -259,6 +258,10 @@ public class ReactImplAgent extends ReActAgent {
             }
 
             results.add(llmResult != null ? llmResult : "");
+        }
+
+        if (context != null && context.isWaitingForUserInput()) {
+            setState(AgentState.FINISHED);
         }
 
         return String.join("\n\n", results);

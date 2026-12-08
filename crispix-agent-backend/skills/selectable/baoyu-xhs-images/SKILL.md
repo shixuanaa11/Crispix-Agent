@@ -14,13 +14,13 @@ Break down complex content into eye-catching image card series with multiple sty
 
 ## User Input Tools
 
-Crispix / JD-Agent **does not** provide AskUserQuestion, `request_user_input`, or any other structured multi-choice UI tool. **Never** assume such a tool exists.
+Crispix / JD-Agent provides the structured **`ask_user_question`** tool for Human-in-the-Loop confirmation!
 
-When this skill needs choices from the user:
+When this skill needs choices from the user (such as Step 2 Smart Confirm, Path B Customize, or Path C Detailed mode):
 
-1. Emit **one** assistant message with **numbered** plain-text questions and option lists (batch everything that belongs together).
-2. Ask the user to reply in natural language or with the same numbers (e.g. `1` / `1,3` / `路径A，布局用 dense`).
-3. If the user says "用默认 / 自动 / 你决定", apply the auto-recommendation and state what you assumed.
+1. Call **`ask_user_question`** with a concise `title` and 1–4 structured `questions` (each with `question`, `options` array putting the recommended choice first with `（推荐）`, and `multiSelect: false/true`).
+2. After calling `ask_user_question`, the current turn will pause cleanly while the frontend renders an interactive selection card. When the user clicks confirm, their selections arrive as the next user message — immediately proceed to Step 3 image generation without asking again.
+3. If the user explicitly said "用默认 / 自动 / 你决定 / --yes" in the current request, skip `ask_user_question` and proceed directly with auto-recommendations.
 
 Option wording for Step 2 and Path B/C is defined in `references/confirmation.md` (YAML is a **spec for you to render** as readable text, not a tool payload).
 

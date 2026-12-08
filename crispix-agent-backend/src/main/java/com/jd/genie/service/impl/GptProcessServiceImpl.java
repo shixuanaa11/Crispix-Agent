@@ -38,8 +38,8 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class GptProcessServiceImpl implements IGptProcessService {
 
-    /** SSE连接超时时间：3分钟 */
-    private static final long SSE_TIMEOUT_MINUTES = 3;
+    /** SSE连接超时时间：10分钟（适配 Plan-Solve 多步生图长任务） */
+    private static final long SSE_TIMEOUT_MINUTES = 10;
     
     /** 默认用户标识 */
     private static final String DEFAULT_USER = "genie";

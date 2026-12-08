@@ -285,6 +285,7 @@ function handleTaskMessageByType(
     case "skill":
     case "file":
     case "prompt_opt_tool":
+    case "ask_user_question":
     case "tool_result":
       handleProductMessage(eventData, currentChat, taskIndex);
       break;

@@ -1,7 +1,6 @@
 package com.jd.genie.agent.agent;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.jd.genie.agent.context.ArtifactOffloader;
 import com.jd.genie.agent.context.AtomicCompactor;
 import com.jd.genie.agent.context.ContextAssembler;
 import com.jd.genie.agent.dto.Memory;
@@ -87,19 +86,6 @@ public abstract class BaseAgent {
 
     protected ContextAssembler contextAssembler() {
         return SpringContextHolder.getApplicationContext().getBean(ContextAssembler.class);
-    }
-
-    /**
-     * 将超大工具输出外置到 ArtifactStore，返回紧凑指针；未超阈值则原样返回。
-     */
-    protected String offloadToolOutputIfNeeded(String toolName, String toolCallId, String rawResult) {
-        try {
-            ArtifactOffloader offloader = SpringContextHolder.getApplicationContext().getBean(ArtifactOffloader.class);
-            return offloader.offloadIfNeeded(resolveConversationWorkspaceId(), toolName, toolCallId, rawResult);
-        } catch (Exception e) {
-            log.debug("[ArtifactOffloader] skipped: {}", e.getMessage());
-            return rawResult;
-        }
     }
 
     /**

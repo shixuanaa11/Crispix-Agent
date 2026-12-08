@@ -733,7 +733,12 @@ const ProjectPageContent = ({ inputInfo }) => {
                 conversations.map((chat) => {
                   return (
                     <div key={chat.requestId}>
-                      <MessageList chat={chat} changeTool={changeTool} changePlan={changePlan} />
+                      <MessageList
+                        chat={chat}
+                        changeTool={changeTool}
+                        changePlan={changePlan}
+                        onSubmitAnswer={(text) => handleSendMessage({ message: text })}
+                      />
                     </div>
                   );
                 })

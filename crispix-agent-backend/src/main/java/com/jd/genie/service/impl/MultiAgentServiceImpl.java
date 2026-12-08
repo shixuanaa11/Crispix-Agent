@@ -30,6 +30,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -117,7 +118,7 @@ public class MultiAgentServiceImpl implements IMultiAgentService {
 
                     String line;
                     BufferedReader reader = new BufferedReader(
-                            new InputStreamReader(responseBody.byteStream())
+                            new InputStreamReader(responseBody.byteStream(), StandardCharsets.UTF_8)
                     );
 
                     while ((line = reader.readLine()) != null) {

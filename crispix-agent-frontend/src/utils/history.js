@@ -588,7 +588,7 @@ export class HistoryMessageTransformer {
           toolStatus:
             resultMap?.status === "failed" || msg?.toolPayload?.status === "failed"
               ? "failed"
-              : ["image", "image_ocr", "skill", "file", "prompt_opt_tool", "tool_result"].includes(
+              : ["image", "image_ocr", "skill", "file", "prompt_opt_tool", "ask_user_question", "tool_result"].includes(
                     messageType
                   )
                 ? "success"

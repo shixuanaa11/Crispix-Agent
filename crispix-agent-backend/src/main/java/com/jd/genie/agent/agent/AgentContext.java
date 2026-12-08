@@ -80,6 +80,13 @@ public class AgentContext {
     SkillSnapshot skillSnapshot;
 
     /**
+     * 当工具（如 ask_user_question）向用户发起交互式确认时置为 true，
+     * 通知 React / PlanSolve 优雅结束本轮，等待用户点选提交下一轮。
+     */
+    @Builder.Default
+    volatile boolean waitingForUserInput = false;
+
+    /**
      * 本条消息前端选择的 skill key 列表（对应 skill_definition.skill_key）。
      * 空/null 时继承 conversation.initial_skill；非空时以此为准。
      */

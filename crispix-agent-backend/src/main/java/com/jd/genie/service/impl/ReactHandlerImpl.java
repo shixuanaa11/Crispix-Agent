@@ -72,6 +72,15 @@ public class ReactHandlerImpl implements AgentHandlerService {
         TaskSummaryResult result = null;
         try {
             executor.run(request.getQuery());
+            if (agentContext.isWaitingForUserInput()) {
+                Map<String, Object> waitResult = new HashMap<>();
+                waitResult.put("taskSummary", "请在上方确认卡片中选择您的偏好，提交后我将继续为您执行。");
+                agentContext.getPrinter().send(null, "result", waitResult, null, true, null);
+                result = TaskSummaryResult.builder()
+                        .taskSummary("已发起确认卡片，等待用户选择。")
+                        .build();
+                return "";
+            }
             result = summary.summaryTaskResult(executor.getMemory().getMessages(), request.getQuery());
 
             Map<String, Object> taskResult = new HashMap<>();

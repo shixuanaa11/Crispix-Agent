@@ -13,6 +13,7 @@ import com.jd.genie.agent.tool.promptOptimization.PromptOptTool;
 import com.jd.genie.agent.tool.common.BashTool;
 import com.jd.genie.agent.tool.common.EditFileTool;
 import com.jd.genie.agent.tool.common.ReadFileTool;
+import com.jd.genie.agent.tool.common.AskUserQuestionTool;
 import com.jd.genie.agent.tool.common.SkillReadTool;
 import com.jd.genie.agent.tool.common.WriteFileTool;
 import com.jd.genie.agent.util.DateUtil;
@@ -149,8 +150,8 @@ public class GenieController {
 
         log.info("{} auto agent request: {}", request.getRequestId(), JSON.toJSONString(request));
 
-        // 3分钟超时
-        Long AUTO_AGENT_SSE_TIMEOUT = 3 * 60 * 1000L;
+        // 10分钟超时（适配 Plan-Solve 多步生图长任务）
+        Long AUTO_AGENT_SSE_TIMEOUT = 10 * 60 * 1000L;
 
         SseEmitter emitter = new SseEmitter(AUTO_AGENT_SSE_TIMEOUT);
         // SSE心跳
@@ -326,9 +327,9 @@ public class GenieController {
             SkillReadTool skillReadTool = new SkillReadTool();
             skillReadTool.setAgentContext(agentContext);
 
-            // 外置 Artifact 按需读取工具（Filesystem as Context）
-            com.jd.genie.agent.context.ReadArtifactTool readArtifactTool = new com.jd.genie.agent.context.ReadArtifactTool();
-            readArtifactTool.setAgentContext(agentContext);
+            // 结构化向用户提问工具（Human-in-the-Loop）
+            AskUserQuestionTool askUserQuestionTool = new AskUserQuestionTool();
+            askUserQuestionTool.setAgentContext(agentContext);
 
             if (enableSeedDream) {
                 toolCollection.addTool(seedDreamTool);
@@ -342,27 +343,7 @@ public class GenieController {
             toolCollection.addTool(imageOcrTool);
             toolCollection.addTool(promptOptTool);
             toolCollection.addTool(skillReadTool);
-            toolCollection.addTool(readArtifactTool);
-
-
-
-            // 沙箱 Bash 工具
-            BashTool bashTool = new BashTool();
-            bashTool.setAgentContext(agentContext);
-            toolCollection.addTool(bashTool);
-
-            // 沙箱文件读写工具
-            ReadFileTool readFileTool = new ReadFileTool();
-            readFileTool.setAgentContext(agentContext);
-            toolCollection.addTool(readFileTool);
-
-            WriteFileTool writeFileTool = new WriteFileTool();
-            writeFileTool.setAgentContext(agentContext);
-            toolCollection.addTool(writeFileTool);
-
-            EditFileTool editFileTool = new EditFileTool();
-            editFileTool.setAgentContext(agentContext);
-            toolCollection.addTool(editFileTool);
+            toolCollection.addTool(askUserQuestionTool);
 
         }
 

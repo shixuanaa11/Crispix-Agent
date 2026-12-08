@@ -115,7 +115,8 @@ public class SSEPrinter implements Printer {
                 case "file":
                 case "image_ocr":
                 case "prompt_opt_tool":
-                case "skill": {
+                case "skill":
+                case "ask_user_question": {
                     // message 是 ToolResult，payload 为具体产物数据（如 ImageToolResult 序列化结果）
                     AgentResponse.ToolResult tr = (AgentResponse.ToolResult) message;
                     response.setToolResult(tr);

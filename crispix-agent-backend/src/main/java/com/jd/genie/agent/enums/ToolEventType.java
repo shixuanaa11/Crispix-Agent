@@ -38,7 +38,13 @@ public enum ToolEventType {
      * 工具执行状态事件（running / success / failed）。
      * isFinal=false，不入库，仅用于实时状态反馈。
      */
-    TOOL_STATUS("tool_status");
+    TOOL_STATUS("tool_status"),
+
+    /**
+     * 向用户发起结构化选项确认（Human-in-the-Loop）。
+     * 前端据此渲染交互式单选/多选卡片。
+     */
+    ASK_USER_QUESTION("ask_user_question");
 
     private final String value;
 

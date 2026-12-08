@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.jd.genie.agent.dto.Message;
 import com.jd.genie.agent.dto.tool.ToolCall;
 import com.jd.genie.agent.dto.tool.ToolChoice;
+import com.jd.genie.agent.dto.tool.ToolOutput;
 import com.jd.genie.agent.dto.tool.ToolStatusEvent;
 import com.jd.genie.agent.enums.AgentState;
 import com.jd.genie.agent.enums.RoleType;
@@ -14,6 +15,7 @@ import com.jd.genie.agent.prompt.ToolCallPrompt;
 import com.jd.genie.agent.skill.SkillSnapshot;
 import com.jd.genie.agent.skill.SkillSnapshotService;
 import com.jd.genie.agent.tool.BaseTool;
+import com.jd.genie.agent.tool.ToolCollection;
 import com.jd.genie.agent.util.FileManifestRenderer;
 import com.jd.genie.agent.util.SpringContextHolder;
 import com.jd.genie.agent.util.ToolParamSummarizer;
@@ -22,6 +24,7 @@ import com.jd.genie.model.response.AgentResponse;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationContext;
 
 import java.util.*;
@@ -73,14 +76,12 @@ public class ExecutorAgent extends ReActAgent {
         setSystemPrompt(genieConfig.getExecutorSystemPromptMap().getOrDefault(promptKey, ToolCallPrompt.SYSTEM_PROMPT)
                 .replace("{{tools}}", toolPrompt.toString())
                 .replace("{{query}}", context.getQuery())
-                .replace("{{task}}", context.getTask() != null ? context.getTask() : context.getQuery())
                 .replace("{{date}}", context.getDateInfo())
                 .replace("{{sopPrompt}}", context.getSopPrompt())
                 .replace("{{executorSopPrompt}}", genieConfig.getExecutorSopPromptMap().getOrDefault(sopPromptKey, "")));
         setNextStepPrompt(genieConfig.getExecutorNextStepPromptMap().getOrDefault(nextPromptKey, ToolCallPrompt.NEXT_STEP_PROMPT)
                 .replace("{{tools}}", toolPrompt.toString())
                 .replace("{{query}}", context.getQuery())
-                .replace("{{task}}", context.getTask() != null ? context.getTask() : context.getQuery())
                 .replace("{{date}}", context.getDateInfo())
                 .replace("{{sopPrompt}}", context.getSopPrompt())
                 .replace("{{executorSopPrompt}}", genieConfig.getExecutorSopPromptMap().getOrDefault(sopPromptKey, "")));
@@ -133,13 +134,15 @@ public class ExecutorAgent extends ReActAgent {
         List<Message> llmMessages = assembler.assembleMessagesForLlm(getMemory().getMessages(), ephemeralTail);
 
         try {
+            // 按当前子任务边界收窄工具集，防止“视觉理解/提示词优化”子任务越权直接生图
+            ToolCollection scopedTools = filterToolsForSubTask(availableTools, currentTask);
             // 获取带工具选项的响应
-            log.info("{} executor ask tool {}", context.getRequestId(), JSON.toJSONString(availableTools));
+            log.info("{} executor ask tool {}", context.getRequestId(), JSON.toJSONString(scopedTools));
             CompletableFuture<LLM.ToolCallResponse> future = getLlm().askTool(
                     context,
                     llmMessages,
                     Message.systemMessage(getSystemPrompt(), null),
-                    availableTools,
+                    scopedTools,
                     ToolChoice.AUTO, null, false, 300
             );
 
@@ -197,40 +200,48 @@ public class ExecutorAgent extends ReActAgent {
             sendToolStatus(command, ToolStatus.RUNNING, null);
         }
 
-        Map<String, String> toolResults = executeTools(toolCalls);
+        Map<String, Object> toolResults = executeToolsRaw(toolCalls);
         List<String> results = new ArrayList<>();
         for (ToolCall command : toolCalls) {
-            String result = toolResults.get(command.getId());
+            Object raw = toolResults.get(command.getId());
             String toolName = command.getFunction().getName();
 
             Map<String, Object> toolParam = JSON.parseObject(command.getFunction().getArguments(), Map.class);
 
-            // ② 推送终态状态
-            boolean failed = result == null
-                    || (result.startsWith("Tool ") && result.endsWith(" Error."))
-                    || result.startsWith("Error:");
-            String errorMessage = failed ? (result != null ? result : "工具执行失败") : null;
+            // ② 推送终态状态（关闭 loading 动画），再推送产物
+            boolean failed = evaluateFailed(raw);
+            String errorMessage = failed ? extractErrorMessage(raw) : null;
             sendToolStatus(command, failed ? ToolStatus.FAILED : ToolStatus.SUCCESS, errorMessage);
 
             if (failed) {
                 dispatchFailedToolResult(command, toolName, toolParam, errorMessage);
             }
 
-            // ③ 非图像类工具推送 tool_result（保持现有逻辑）
-            if (!failed && !Arrays.asList(
-                    "gptimage2_image_generation_tool",
-                    "nanobanana2_image_generation_tool",
-                    "seedDream_image_editing_tool",
-                    "image_ocr_tool",
-                    "prompt_opt_tool",
-                    "image_generation_tool").contains(toolName)) {
-                printer.send("tool_result", baseToolResult(command, toolName, toolParam)
-                        .toolResult(result)
-                        .build(), null);
+            // ③ 成功时按 ToolOutput 协议推送产物 SSE（包括 image / image_ocr / prompt_opt_tool / skill 等）
+            String llmResult;
+            if (raw instanceof ToolOutput out) {
+                llmResult = out.getLlmResult();
+                if (!failed) {
+                    String eventType = out.getSseEventType() != null
+                            ? out.getSseEventType().getValue() : "tool_result";
+                    Map<String, Object> payload = out.getSsePayload() != null
+                            ? JSON.parseObject(JSON.toJSONString(out.getSsePayload()), Map.class) : null;
+                    printer.send(eventType, baseToolResult(command, toolName, toolParam)
+                            .toolResult(llmResult)
+                            .subType(out.getSseEventType())
+                            .payload(payload)
+                            .build(), out.getDigitalEmployee());
+                }
+            } else {
+                llmResult = raw != null ? raw.toString() : "";
+                if (!failed) {
+                    printer.send("tool_result", baseToolResult(command, toolName, toolParam)
+                            .toolResult(llmResult)
+                            .build(), null);
+                }
             }
 
-            String observed = result != null ? result : "";
-            observed = offloadToolOutputIfNeeded(toolName, command.getId(), observed);
+            String observed = llmResult != null ? llmResult : "";
             if (maxObserve != null) {
                 observed = observed.substring(0, Math.min(observed.length(), maxObserve));
             }
@@ -241,9 +252,76 @@ public class ExecutorAgent extends ReActAgent {
             } else {
                 getMemory().addMessage(Message.toolMessage(observed, command.getId(), null));
             }
-            results.add(result != null ? result : "");
+            results.add(llmResult != null ? llmResult : "");
+        }
+        if (context != null && context.isWaitingForUserInput()) {
+            setState(AgentState.FINISHED);
         }
         return String.join("\n\n", results);
+    }
+
+    /**
+     * 按当前子任务类型收窄可用工具，从物理上防止“纯分析/纯提示词优化”子任务越权调用生图工具。
+     */
+    private ToolCollection filterToolsForSubTask(ToolCollection baseTools, String currentTask) {
+        if (baseTools == null || baseTools.getToolMap() == null || StringUtils.isBlank(currentTask)) {
+            return baseTools;
+        }
+        String t = currentTask.toLowerCase(Locale.ROOT);
+        boolean isAnalysisOrPromptOnly = (t.contains("视觉理解") || t.contains("提示词") || t.contains("prompt")
+                || t.contains("拆解") || t.contains("分析") || t.contains("反推") || t.contains("调优"))
+                && !(t.contains("文生图") || t.contains("图生图") || t.contains("图像生成") || t.contains("图像编辑")
+                || t.contains("图像合成") || t.contains("图像修复") || t.contains("去水印") || t.contains("替换并渲染")
+                || t.contains("最终渲染") || t.contains("生成图像") || t.contains("生成图片") || t.contains("生成主图")
+                || t.contains("生成一张") || t.contains("生成海报") || t.contains("生成场景") || t.contains("出图"));
+
+        if (!isAnalysisOrPromptOnly) {
+            return baseTools;
+        }
+
+        Set<String> imageGenTools = new HashSet<>(Arrays.asList(
+                "seedDream_image_editing_tool",
+                "gptimage2_image_generation_tool",
+                "nanobanana2_image_generation_tool"
+        ));
+        ToolCollection scoped = new ToolCollection();
+        scoped.setAgentContext(baseTools.getAgentContext());
+        for (Map.Entry<String, BaseTool> entry : baseTools.getToolMap().entrySet()) {
+            if (!imageGenTools.contains(entry.getKey())) {
+                scoped.addTool(entry.getValue());
+            }
+        }
+        log.info("{} [SubTaskGuard] 当前为纯分析/提示词子任务，已屏蔽生图工具: task={}",
+                context != null ? context.getRequestId() : "", currentTask);
+        return scoped;
+    }
+
+    /**
+     * 判断工具执行结果是否失败。
+     * 优先读取 ToolOutput 结构化 failed 标志，兜底做字符串格式匹配。
+     */
+    private boolean evaluateFailed(Object raw) {
+        if (raw == null) return true;
+        if (raw instanceof ToolOutput out) {
+            if (out.isFailed()) return true;
+            if (out.getSseEventType() != null && out.getSsePayload() == null) return true;
+            return false;
+        }
+        String text = raw.toString();
+        return (text.startsWith("Tool ") && text.endsWith(" Error.")) || text.startsWith("Error:");
+    }
+
+    /**
+     * 从工具执行结果中提取错误信息。
+     */
+    private String extractErrorMessage(Object raw) {
+        if (raw == null) return "工具返回 null";
+        if (raw instanceof ToolOutput out) {
+            if (StringUtils.isNotBlank(out.getFailReason())) return out.getFailReason();
+            if (StringUtils.isNotBlank(out.getLlmResult())) return out.getLlmResult();
+            return "工具执行失败";
+        }
+        return raw.toString();
     }
 
     /**

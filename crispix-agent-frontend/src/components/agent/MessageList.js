@@ -12,6 +12,11 @@ import {
   theme,
   Image as AntImage,
   Skeleton,
+  Radio,
+  Checkbox,
+  Input,
+  Tag,
+  Divider,
 } from "antd";
 import { CaretRightOutlined, LoadingOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import {
@@ -217,7 +222,7 @@ const ConclusionSection = ({ chat }) => {
   );
 };
 
-const TimeLine = ({ chat, changeActiveChat, changePlan }) => (
+const TimeLine = ({ chat, changeActiveChat, changePlan, onSubmitAnswer }) => (
   <>
     {console.log("时间轴内容渲染chat", chat)}
     {chat.tasks.map((t, i) => {
@@ -244,6 +249,7 @@ const TimeLine = ({ chat, changeActiveChat, changePlan }) => (
               changeActiveChat={changeActiveChat}
               changePlan={changePlan}
               isReactType={isReactType}
+              onSubmitAnswer={onSubmitAnswer}
             />
           </div>
         </div>
@@ -258,6 +264,7 @@ const TimeLineContent = ({
   changeActiveChat,
   changePlan,
   isReactType,
+  onSubmitAnswer,
 }) => (
   <>
     {console.log("时间轴内容渲染tasks", tasks)}
@@ -272,6 +279,7 @@ const TimeLineContent = ({
               tool={tool}
               changePlan={changePlan}
               changeActiveChat={changeActiveChat}
+              onSubmitAnswer={onSubmitAnswer}
             />
           </div>
         ))}
@@ -308,9 +316,168 @@ const CollapsibleSkillContent = ({ content, label = "Skill 规范内容" }) => {
   );
 };
 
+// 结构化提问确认卡片（Human-in-the-Loop，基于 Ant Design）
+const AskUserQuestionCard = ({ title, questions, onSubmitAnswer }) => {
+  const [answers, setAnswers] = useState(() => {
+    const init = {};
+    (questions || []).forEach((q, idx) => {
+      const qid = q.id || `q_${idx + 1}`;
+      init[qid] = q.multiSelect ? [] : (q.options?.[0] || "");
+    });
+    return init;
+  });
+  const [customNote, setCustomNote] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  if (!Array.isArray(questions) || questions.length === 0) return null;
+
+  const handleSingleChange = (qid, value) => {
+    if (submitted) return;
+    setAnswers((prev) => ({ ...prev, [qid]: value }));
+  };
+
+  const handleMultiChange = (qid, checkedValues) => {
+    if (submitted) return;
+    setAnswers((prev) => ({ ...prev, [qid]: checkedValues }));
+  };
+
+  const handleConfirm = () => {
+    if (submitted || !onSubmitAnswer) return;
+    const lines = questions.map((q, idx) => {
+      const qid = q.id || `q_${idx + 1}`;
+      const val = answers[qid];
+      const text = Array.isArray(val)
+        ? (val.length > 0 ? val.join("、") : (q.options?.[0] || "默认"))
+        : (val || q.options?.[0] || "默认");
+      return `${idx + 1}. ${q.question}：${text}`;
+    });
+    if (customNote.trim()) {
+      lines.push(`补充说明：${customNote.trim()}`);
+    }
+    setSubmitted(true);
+    onSubmitAnswer(`我已确认以下方案，请按此继续执行：\n${lines.join("\n")}`);
+  };
+
+  return (
+    <Card
+      size="small"
+      className="mt-2.5"
+      styles={{
+        header: { minHeight: 38, padding: "6px 14px" },
+        body: { padding: "12px 14px" },
+      }}
+      title={
+        <Space size={8}>
+          <QuestionCircleOutlined style={{ color: "#1677ff" }} />
+          <Text strong style={{ fontSize: 13 }}>
+            {title || "请确认以下选项"}
+          </Text>
+        </Space>
+      }
+      extra={
+        submitted ? (
+          <Tag color="success" icon={<CheckCircleOutlined />} style={{ marginInlineEnd: 0 }}>
+            已提交
+          </Tag>
+        ) : (
+          <Tag color="processing" style={{ marginInlineEnd: 0 }}>
+            待确认
+          </Tag>
+        )
+      }
+    >
+      <Space direction="vertical" size={12} style={{ width: "100%" }}>
+        {questions.map((q, idx) => {
+          const qid = q.id || `q_${idx + 1}`;
+          const current = answers[qid];
+          return (
+            <div key={qid}>
+              <div style={{ marginBottom: 8 }}>
+                <Text strong style={{ fontSize: 13 }}>
+                  {idx + 1}. {q.question}
+                </Text>
+                {q.multiSelect && (
+                  <Tag color="blue" style={{ marginLeft: 8, fontSize: 11 }}>
+                    多选
+                  </Tag>
+                )}
+              </div>
+
+              {q.multiSelect ? (
+                <Checkbox.Group
+                  disabled={submitted}
+                  value={Array.isArray(current) ? current : []}
+                  onChange={(vals) => handleMultiChange(qid, vals)}
+                  style={{ width: "100%" }}
+                >
+                  <Space wrap size={[8, 8]}>
+                    {(q.options || []).map((opt) => (
+                      <Checkbox key={opt} value={opt}>
+                        <span style={{ fontSize: 12.5 }}>{opt}</span>
+                      </Checkbox>
+                    ))}
+                  </Space>
+                </Checkbox.Group>
+              ) : (
+                <Radio.Group
+                  disabled={submitted}
+                  value={current}
+                  onChange={(e) => handleSingleChange(qid, e.target.value)}
+                  style={{ width: "100%" }}
+                >
+                  <Space wrap size={[8, 8]}>
+                    {(q.options || []).map((opt) => (
+                      <Radio key={opt} value={opt}>
+                        <span style={{ fontSize: 12.5 }}>{opt}</span>
+                      </Radio>
+                    ))}
+                  </Space>
+                </Radio.Group>
+              )}
+            </div>
+          );
+        })}
+
+        {!submitted && (
+          <>
+            <Divider style={{ margin: "4px 0" }} />
+            <Space.Compact style={{ width: "100%" }}>
+              <Input
+                size="middle"
+                allowClear
+                value={customNote}
+                onChange={(e) => setCustomNote(e.target.value)}
+                onPressEnter={handleConfirm}
+                placeholder="可选：补充其他要求（留空则按所选执行）"
+              />
+              <Button
+                type="primary"
+                icon={<CheckCircleOutlined />}
+                onClick={handleConfirm}
+              >
+                确认并继续
+              </Button>
+            </Space.Compact>
+          </>
+        )}
+      </Space>
+    </Card>
+  );
+};
+
 // 工具产物区域（success 后填充，历史回放直接展示）
-const ToolProductContent = ({ tool, changeActiveChat }) => {
+const ToolProductContent = ({ tool, changeActiveChat, onSubmitAnswer }) => {
   const productType = tool.messageType === "tool_status" ? tool.toolType : tool.messageType;
+
+  if (productType === "ask_user_question" && Array.isArray(tool.resultMap?.questions)) {
+    return (
+      <AskUserQuestionCard
+        title={tool.resultMap?.title}
+        questions={tool.resultMap.questions}
+        onSubmitAnswer={onSubmitAnswer}
+      />
+    );
+  }
 
   if (productType === "image" && tool.resultMap?.url) {
     return (
@@ -416,7 +583,7 @@ const ToolTypeSkeleton = ({ toolType }) => {
 };
 
 // tool_status 状态卡片：RUNNING → success（占位）→ 产物填充
-const ToolStatusItem = ({ tool, changeActiveChat }) => {
+const ToolStatusItem = ({ tool, changeActiveChat, onSubmitAnswer }) => {
   const toolStatus = tool.toolStatus || tool.resultMap?.status || "success";
   const toolType = tool.toolType || tool.resultMap?.toolType || tool.messageType;
   const isSkill = toolType === "skill" || tool.messageType === "skill";
@@ -445,6 +612,7 @@ const ToolStatusItem = ({ tool, changeActiveChat }) => {
         .join(" ");
   const hasProduct =
     !!tool.resultMap?.url ||
+    !!tool.resultMap?.questions ||
     !!tool.resultMap?.optimizedPrompt ||
     !!tool.resultMap?.content ||
     !!tool.resultMap?.toolResultText ||
@@ -516,7 +684,11 @@ const ToolStatusItem = ({ tool, changeActiveChat }) => {
         )}
 
         {toolStatus === "success" && hasProduct && (
-          <ToolProductContent tool={tool} changeActiveChat={changeActiveChat} />
+          <ToolProductContent
+            tool={tool}
+            changeActiveChat={changeActiveChat}
+            onSubmitAnswer={onSubmitAnswer}
+          />
         )}
 
         {toolStatus === "failed" && errorMessage && (
@@ -529,7 +701,7 @@ const ToolStatusItem = ({ tool, changeActiveChat }) => {
 
 // 具体工具项渲染
 // ToolItem：当 tool.resultMap.url 存在时自动切换工作区图片
-const ToolItem = ({ tool, changePlan, changeActiveChat }) => {
+const ToolItem = ({ tool, changePlan, changeActiveChat, onSubmitAnswer }) => {
   const actionInfo = buildAction(tool);
   console.log("具体工具项渲染actionInfo", actionInfo);
   const lastTriggeredUrlRef = useRef(null);
@@ -545,7 +717,7 @@ const ToolItem = ({ tool, changePlan, changeActiveChat }) => {
   const toolStatus =
     tool.toolStatus ||
     tool.resultMap?.status ||
-    (["image", "image_ocr", "skill", "file", "prompt_opt_tool"].includes(
+    (["image", "image_ocr", "skill", "file", "prompt_opt_tool", "ask_user_question"].includes(
       tool.messageType
     ) && tool.resultMap?.isFinal !== false
       ? "success"
@@ -556,6 +728,7 @@ const ToolItem = ({ tool, changePlan, changeActiveChat }) => {
       <ToolStatusItem
         tool={{ ...tool, toolStatus: toolStatus || tool.toolStatus }}
         changeActiveChat={changeActiveChat}
+        onSubmitAnswer={onSubmitAnswer}
       />
     );
   }
@@ -708,7 +881,7 @@ const getIcon = (messageType) => {
 const AGENT_PLACEHOLDER = "AI正在思考中...";
 
 //props定义chat
-const MessageList = ({ chat, changeTool, changePlan }) => {
+const MessageList = ({ chat, changeTool, changePlan, onSubmitAnswer }) => {
   // 时间轴工具项的点击，往上传参
   const changeActiveChat = (tool) => {
     changeTool?.(tool);
@@ -823,6 +996,7 @@ const MessageList = ({ chat, changeTool, changePlan }) => {
             chat={chat}
             changeActiveChat={changeActiveChat}
             changePlan={changePlan}
+            onSubmitAnswer={onSubmitAnswer}
           />
         ),
       });
