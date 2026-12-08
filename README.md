@@ -36,27 +36,20 @@ Crispix Agent 基于京东开源智能体 [JoyAgent-JDGenie](https://github.com/
 
 ## 视频演示
 
-三段实录演示视频均已保存在 [docs/assets](docs/assets) 目录下：
+### 1. Plan-Solve 多步规划（双图参考替换生成）
+> 爆款主图 + 白底产品图 → 视觉拆解 → 提示词融合优化 → 替换生成商业主图（`SubTaskGuard` 防止子任务越权）
 
-| 演示场景 | 说明 | 视频文件 |
-| :--- | :--- | :--- |
-| **Plan-Solve 多步规划** | 双图参考（爆款主图 + 白底产品图）→ 视觉拆解 → 提示词融合优化 → 替换生成商业主图 | [▶ 观看 `plan.mp4`](docs/assets/plan.mp4) |
-| **ReAct 智能体对话** | 自然语言对话调度、Skill 加载、Human-in-the-Loop 交互确认与快速出图 | [▶ 观看 `react.mp4`](docs/assets/react.mp4) |
-| **独立图像工具箱** | 13 个高频表单式图像工具（超分、精修、电商详情图/海报/场景图等）一键出图 | [▶ 观看 `tool.mp4`](docs/assets/tool.mp4) |
+https://github.com/user-attachments/assets/28855ed2-5eff-426f-94d4-8192260cdbcd
 
-<details>
-<summary>点击展开本地预览播放器（本地 Markdown / 支持 HTML5 video 的环境可直接播放）</summary>
+### 2. ReAct 智能体对话 & Human-in-the-Loop 确认卡片
+> 自然语言对话调度、Skill 加载、Ant Design 结构化选项确认与快速出图
 
-#### 1. Plan-Solve 多步规划演示
-<video src="docs/assets/plan.mp4" controls width="100%"></video>
+https://github.com/user-attachments/assets/88020fba-86fd-4ac8-8e5f-6eda081eb1d7
 
-#### 2. ReAct 智能体对话演示
-<video src="docs/assets/react.mp4" controls width="100%"></video>
+### 3. 独立图像工具箱（13 个高频工具页）
+> 超分、精修、电商详情图/海报/场景图一键表单出图
 
-#### 3. 独立图像工具箱演示
-<video src="docs/assets/tool.mp4" controls width="100%"></video>
-
-</details>
+https://github.com/user-attachments/assets/114fe47c-cb8c-437d-abae-574382cdfb90
 
 ## 界面预览
 

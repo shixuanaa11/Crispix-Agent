@@ -34,27 +34,20 @@
 
 ## Video Demos
 
-Three recorded walkthroughs are available in [docs/assets](docs/assets):
+### 1. Plan-Solve Multi-Step Orchestration (Dual-Image Product Replacement)
+> Hero reference ad + white-background product → visual breakdown → prompt fusion → commercial product replacement (with `SubTaskGuard`)
 
-| Demo | Highlights | Video |
-| :--- | :--- | :--- |
-| **Plan-Solve Multi-Step** | Dual-image reference (hero ad + white-bg product) → visual breakdown → prompt fusion → commercial product replacement | [▶ Watch `plan.mp4`](docs/assets/plan.mp4) |
-| **ReAct Agent Chat** | Natural-language tool orchestration, Skill loading, Human-in-the-Loop confirmation card & fast generation | [▶ Watch `react.mp4`](docs/assets/react.mp4) |
-| **Standalone Image Toolbox** | 13 form-driven visual tools (upscale, retouching, e-commerce posters, detail visuals & lifestyle scenes) | [▶ Watch `tool.mp4`](docs/assets/tool.mp4) |
+https://github.com/user-attachments/assets/28855ed2-5eff-426f-94d4-8192260cdbcd
 
-<details>
-<summary>Expand local HTML5 video players</summary>
+### 2. ReAct Agent Chat & Human-in-the-Loop Confirmation Card
+> Natural-language tool orchestration, dynamic Skill loading, Ant Design interactive confirmation card & fast generation
 
-#### 1. Plan-Solve Multi-Step Demo
-<video src="docs/assets/plan.mp4" controls width="100%"></video>
+https://github.com/user-attachments/assets/88020fba-86fd-4ac8-8e5f-6eda081eb1d7
 
-#### 2. ReAct Agent Chat Demo
-<video src="docs/assets/react.mp4" controls width="100%"></video>
+### 3. Standalone Image Toolbox (13 Visual Tools)
+> One-click form workflows for upscaling, retouching, e-commerce posters, detail visuals & lifestyle scenes
 
-#### 3. Standalone Image Toolbox Demo
-<video src="docs/assets/tool.mp4" controls width="100%"></video>
-
-</details>
+https://github.com/user-attachments/assets/114fe47c-cb8c-437d-abae-574382cdfb90
 
 ## Architecture
 
