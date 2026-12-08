@@ -54,12 +54,7 @@ class AliyunWebSearchProvider(SearchProvider):
             base_url=f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
             api_key=api_key,
             max_retries=0,
-            timeout=httpx.Timeout(
-                connect=5.0,
-                read=60.0,   # web_search + web_extractor 双工具，实测 30-60s
-                write=5.0,
-                pool=5.0,
-            ),
+            timeout=60.0,  # 兼容 httpx 与 openai 新版 httpx2（web_search + web_extractor，实测 30-60s）
         )
         self.model = model
         self._api_key = api_key

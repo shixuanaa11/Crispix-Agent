@@ -40,12 +40,7 @@ class VolcengineProvider(SearchProvider):
             base_url=_BASE_URL,
             api_key=api_key,
             max_retries=0,          # SDK 不重试，由 chain 层统一控制
-            timeout=httpx.Timeout(
-                connect=5.0,        # 建立连接超时
-                read=45.0,          # 读取响应超时（模型推理+web_search，实测 30-45s）
-                write=5.0,          # 写入请求超时
-                pool=5.0,           # 连接池获取超时
-            ),
+            timeout=45.0,           # 兼容 httpx 与 openai 新版 httpx2（模型推理+web_search，实测 30-45s）
         )
         self.model = model
         logger.info(

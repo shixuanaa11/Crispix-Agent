@@ -76,12 +76,7 @@ class AliyunImageSearchProvider(SearchProvider):
             base_url=f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
             api_key=api_key,
             max_retries=0,          # SDK 不重试，由 chain 层统一控制
-            timeout=httpx.Timeout(
-                connect=60.0,        # 建立 TCP 连接超时（含 DNS 解析 + TCP 握手）
-                read=120.0,         # 读取响应超时（图片搜索含模型推理 + 网络搜索，实测 ~54s）
-                write=5.0,          # 写入请求体超时（含图片 URL 的 JSON 序列化）
-                pool=5.0,           # 从连接池获取连接的超时
-            ),
+            timeout=120.0,          # 兼容 httpx 与 openai 新版 httpx2（图片搜索含推理+检索，实测 ~54s）
         )
         self.model = model
 
@@ -284,12 +279,7 @@ class AliyunTextToImageSearchProvider(SearchProvider):
             base_url=f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
             api_key=api_key,
             max_retries=0,          # SDK 不重试，由 chain 层统一控制
-            timeout=httpx.Timeout(
-                connect=5.0,        # 建立 TCP 连接超时（含 DNS 解析 + TCP 握手）
-                read=120.0,         # 读取响应超时（文搜图含模型推理 + 网络搜索，实测 ~54s）
-                write=5.0,          # 写入请求体超时（含查询文本的 JSON 序列化）
-                pool=5.0,           # 从连接池获取连接的超时
-            ),
+            timeout=120.0,          # 兼容 httpx 与 openai 新版 httpx2（文搜图含推理+检索，实测 ~54s）
         )
         self.model = model
 
